@@ -1,7 +1,7 @@
 /* 울트라타로 방문 분석 (Google Analytics 4)
  *
  * - GA_MEASUREMENT_ID 가 비어 있으면 아무것도 로드하지 않고 track() 은 아무 일도 하지 않는다.
- * - localhost 에서는 켜지 않는다(개발 중 방문이 통계에 섞이지 않도록).
+ * - 운영 도메인(ultratarot.com)에서만 켠다. localhost·스테이징 방문이 통계에 섞이지 않도록.
  * - 유럽(EEA)·영국·스위스 방문자는 동의 전 기본값을 '거부'로 두어 분석 쿠키를 만들지 않는다.
  *   (동의 배너가 없으므로 해당 지역은 쿠키 없는 익명 집계만 전송된다.)
  * - 질문 내용, 생년월일, 계정 정보(uid·이메일)는 어떤 이벤트에도 보내지 않는다.
@@ -12,6 +12,8 @@
   var NO_CONSENT_REGIONS = ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU',
     'MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'];
 
+  var PRODUCTION_HOSTS = /^(www\.)?ultratarot\.com$/;
+
   var enabled = false;
 
   function gtag() { window.dataLayer.push(arguments); }
@@ -20,7 +22,8 @@
     opts = opts || {};
     if (enabled || !id) return false;
     var host = location.hostname;
-    if (!opts.force && (host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || /\.localhost$/.test(host))) return false;
+    // 운영 도메인에서만 켠다. localhost·스테이징(*.up.railway.app 등) 방문이 통계에 섞이지 않게 한다.
+    if (!opts.force && !PRODUCTION_HOSTS.test(host)) return false;
     window.dataLayer = window.dataLayer || [];
     gtag('consent', 'default', {
       analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',

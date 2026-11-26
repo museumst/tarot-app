@@ -269,6 +269,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# 스테이징 서버(Railway 변수 SITE_ENV=staging)는 검색엔진에 잡히지 않게 한다. 운영 서버에는 아무 영향이 없다.
+IS_STAGING = os.environ.get("SITE_ENV", "").strip().lower() == "staging"
+
+if IS_STAGING:
+    @app.middleware("http")
+    async def staging_noindex(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        return response
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Mount static files
@@ -1054,6 +1064,8 @@ async def sitemap():
 
 @app.get("/robots.txt", response_class=PlainTextResponse)
 async def robots():
+    if IS_STAGING:
+        return "User-agent: *\nDisallow: /\n"
     return f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n"
 
 
