@@ -120,19 +120,67 @@ def build_comparison_spread(n_options: int, language: str, client) -> dict:
         spread["name_translated"] = name
         spread["reason"] = f"{n}가지 선택지를 각각 카드에 대응시켜 비교·판단하기 위해 선택했습니다."
     else:
-        import re as _re
-        try:
-            tr = client.messages.create(
-                model="claude-haiku-4-5-20251001",
-                max_tokens=200,
-                messages=[{"role": "user", "content": f"""Translate these JSON values into {LANG_NAMES.get(language, 'English')}. Respond ONLY with JSON, no other text:
-{{"name": "Comparison Spread for {n} Options", "reason": "Chosen to compare your {n} options side by side, each mapped to a card, then reach a conclusion."}}"""}]
-            )
-            m = _re.search(r'\{.*\}', tr.content[0].text, _re.DOTALL)
-            d = json.loads(m.group()) if m else {}
-        except Exception:
-            d = {}
+        d = _translate_spread_texts(
+            f"Comparison Spread for {n} Options",
+            f"Chosen to compare your {n} options side by side, each mapped to a card, then reach a conclusion.",
+            language, client)
         spread["name_translated"] = d.get("name") or name
+        spread["reason"] = d.get("reason") or ""
+    return spread
+
+
+def _translate_spread_texts(name_en: str, reason_en: str, language: str, client) -> dict:
+    """스프레드 이름과 선택 이유를 해당 언어로 번역한다(실패하면 빈 dict)."""
+    import re as _re
+    try:
+        tr = client.messages.create(
+            model="claude-haiku-4-5-20251001",
+            max_tokens=200,
+            messages=[{"role": "user", "content": f"""Translate these JSON values into {LANG_NAMES.get(language, 'English')}. Respond ONLY with JSON, no other text:
+{{"name": {json.dumps(name_en)}, "reason": {json.dumps(reason_en)}}}"""}]
+        )
+        m = _re.search(r'\{.*\}', tr.content[0].text, _re.DOTALL)
+        return json.loads(m.group()) if m else {}
+    except Exception:
+        return {}
+
+
+# 양자택일 메뉴의 5장 스프레드: 현재 상황 1장 + 선택지 A·B 각각의 가까운 미래·결과.
+# 시나리오는 A가 1-2-3번, B가 1-4-5번 카드다. 클라이언트는 layout="choice" 로 V자 배치를 그리고,
+# /api/reading 은 같은 name 일 때 이 스프레드 전용 해설 지침을 쓴다. 이름을 바꾸면 둘 다 함께 바꿔야 한다.
+CHOICE_SPREAD_NAME = "양자택일 5장 스프레드"
+CHOICE_SPREAD_POSITIONS = [
+    {"position": 1, "label": "현재 상황",
+     "meanings": ["두 선택지 앞에 선 지금의 상황 (A·B 공통 출발점)"]},
+    {"position": 2, "label": "선택지 A의 가까운 미래",
+     "meanings": ["선택지 A를 택했을 때 1개월 이내에 맞이하게 될 가능성이 높은 미래"]},
+    {"position": 3, "label": "선택지 A의 결과",
+     "meanings": ["선택지 A를 택했을 때 최종적으로 맞이하게 될 가능성이 높은 결과"]},
+    {"position": 4, "label": "선택지 B의 가까운 미래",
+     "meanings": ["선택지 B를 택했을 때 1개월 이내에 맞이하게 될 가능성이 높은 미래"]},
+    {"position": 5, "label": "선택지 B의 결과",
+     "meanings": ["선택지 B를 택했을 때 최종적으로 맞이하게 될 가능성이 높은 결과"]},
+]
+
+
+def build_choice_spread(language: str, client) -> dict:
+    spread = {
+        "name": CHOICE_SPREAD_NAME,
+        "card_count": 5,
+        "layout": "choice",
+        "positions": [dict(p, meanings=list(p["meanings"])) for p in CHOICE_SPREAD_POSITIONS],
+        "when_to_use": "A와 B 중 어떤 선택을 할지 고민될 때",
+        "how_to_read": "현재 상황에서 출발해 A(1-2-3번)와 B(1-4-5번) 각각의 가까운 미래와 결과를 나란히 비교한다",
+    }
+    if language == 'ko':
+        spread["name_translated"] = CHOICE_SPREAD_NAME
+        spread["reason"] = "현재 상황에서 출발해 선택지 A·B 각각의 가까운 미래와 결과를 나란히 비교해 보기 위해 선택했습니다."
+    else:
+        d = _translate_spread_texts(
+            "Two-Option Spread (5 cards)",
+            "Chosen to compare both options side by side: your present situation, then the near future and the outcome of each option.",
+            language, client)
+        spread["name_translated"] = d.get("name") or CHOICE_SPREAD_NAME
         spread["reason"] = d.get("reason") or ""
     return spread
 
@@ -1153,7 +1201,7 @@ class SpreadSelectRequest(BaseModel):
 @app.post("/api/select-spread")
 async def select_spread(request: SpreadSelectRequest, user: dict = Depends(require_user)):
     if request.mode == 'choice':
-        return build_comparison_spread(2, request.language, anthropic.Anthropic())
+        return build_choice_spread(request.language, anthropic.Anthropic())
     with open(os.path.join(BASE_DIR, "output", "spreads.json"), encoding="utf-8") as f:
         spreads = json.load(f)
     valid_spreads = [
@@ -1313,8 +1361,29 @@ REMINDER: Your entire response must be written in {lang_name}."""
         if request.language == 'ko':
             system_prompt += "\nFor Korean card sections, use the exact heading format <1번 카드: 카드 이름 - 고정 자리 제목>, changing only the number, supplied card name, and supplied fixed label. Use native Korean counters such as '다섯 개의 컵', '여섯 개의 검', and '일곱 개의 지팡이'; never write '오개의', '육개의', or '칠개의'."
 
+        # 양자택일 5장: 위치마다 역할이 정해져 있으므로 전용 지침을 쓴다(아래 일반 비교 지침과 섞지 않는다)
+        if request.spread_name == CHOICE_SPREAD_NAME:
+            system_prompt += """
+
+IMPORTANT - This is a TWO-OPTION decision reading with a fixed 5-card layout. The client is torn between Option A and Option B and wants help deciding. The cards are in this exact order:
+1) the present situation - the shared starting point of both options
+2) Option A - the near future: what is likely to happen within about one month if the client chooses A
+3) Option A - the outcome: where choosing A is likely to end up
+4) Option B - the near future: what is likely to happen within about one month if the client chooses B
+5) Option B - the outcome: where choosing B is likely to end up
+Option A and Option B are the first and second options named in the user's question, in that order. Refer to them by the user's own wording (for example "A (the startup)"), never only "option A" or "card 2".
+- Scenario A is cards 1-2-3 and scenario B is cards 1-4-5. Read card 1 as the starting point of both. Let each scenario read as one story: starting point, then near future, then outcome. In the outcome sections, connect back to the near-future card of the same option.
+- Present the near future and the outcome as what is MOST LIKELY to happen if the client takes no special action, and as a tendency, never as a fixed fate or a certainty.
+- Compare real contrasts between A and B (for example a rocky start with a good outcome versus a smooth start that plateaus) instead of describing each card in isolation.
+- Judge honestly from what the cards show. Do not default to the first option, the safer option, or the option the question sounds like it favors, and do NOT force a winner. If one scenario looks better overall, even slightly, say which one in a soft, suggestive tone ("A looks more favorable for you" / "A가 당신에게 유리해 보입니다", "slightly ahead", "somewhat favorable"). If the two scenarios genuinely do not separate, say plainly that the cards show no meaningful difference, either path can work, and describe the different character of each path. Never invent a preference to sound decisive.
+- Never give commands such as "choose A" / "A를 선택하세요", and avoid absolute words such as clearly, obviously, definitely, undoubtedly, must (in Korean: 명백히, 명확하게, 분명히, 확실히, 반드시, 틀림없이).
+
+Structure: use ONLY these sections, in this order, with angle-bracket headings and NO other sections:
+1) Begin directly with the section for card 1. Do not write any introduction, summary or verdict before it, and never repeat a paragraph.
+2) One section per card in the order 1 to 5, using the required heading format. Keep each section to at most 4 sentences: what the card shows for that stage, one concrete upside and one concrete risk where they apply. Do not lecture about card symbolism, and do not add a separate section about the connections between cards.
+3) LAST, a section <최종 판단> (Korean) / <Final Judgment> that: (a) states the overall reading in one sentence in the soft tone above (which scenario looks more favorable, or that the cards show no meaningful difference), (b) gives two or three concrete reasons, each tied to a specific card, comparing the near future and the outcome of A and B, (c) if the margin is slim or there is no difference, gives one concrete tie-breaker question the client can ask themselves, (d) ends with ONE short sentence saying this is guidance for reflection and the final decision is the client's."""
         # 선택 질문이거나 비교 스프레드가 선택된 경우 비교/종합판단 지시를 추가
-        if is_binary_question(request.question) or "비교 스프레드" in (request.spread_name or ""):
+        elif is_binary_question(request.question) or "비교 스프레드" in (request.spread_name or ""):
             system_prompt += """
 
 IMPORTANT - This is a CHOICE question. The client is torn between options and wants HELP DECIDING. Handle it as a COMPARISON reading that ends in an honest judgment:

@@ -475,6 +475,11 @@
       font-size: .85rem;
       text-align: center;
     }
+    #drawn-row.compact .drawn-card-name {
+      font-size: .66rem;
+      line-height: 1.25;
+      max-width: calc(var(--card-w) + 6px);
+    }
 
     /* ── Reading ── */
     .reading-cards {
@@ -2087,14 +2092,39 @@ const SPREAD_LAYOUTS = {
   10: [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2],[1,3]],
 };
 
+// 양자택일 5장 배치(뽑는 순서대로): 1 현재 상황(가운데 아래) → 2 A 가까운 미래 → 3 A 결과 → 4 B 가까운 미래 → 5 B 결과.
+// 왼쪽이 선택지 A, 오른쪽이 선택지 B인 V자 모양이다. [col, row] 이고 row 는 소수(반 칸 단위)를 쓴다.
+const CHOICE_LAYOUT = [[2, 1.1], [1, 0.55], [0, 0], [3, 0.55], [4, 0]];
+function currentLayout() {
+  return selectedSpread?.layout === 'choice' ? CHOICE_LAYOUT : SPREAD_LAYOUTS[cardCount];
+}
+
 function initDrawnRow() {
   const row = document.getElementById('drawn-row');
   row.innerHTML = '';
   row.classList.add('hidden');
-  const layout = SPREAD_LAYOUTS[cardCount];
-  const cardW = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--card-w')) || 110;
-  const cardH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--card-h')) || 190;
-  const unitX = cardW + 12;
+  row.classList.remove('compact');
+  row.style.removeProperty('--card-w');
+  row.style.removeProperty('--card-h');
+  const layout = currentLayout();
+  let cardW = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--card-w')) || 110;
+  let cardH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--card-h')) || 190;
+  let gap = 12;
+
+  // 가로로 5칸이 필요한 양자택일 배치는 좁은 화면에서 카드 크기를 줄여 폭에 맞춘다.
+  if (layout === CHOICE_LAYOUT) {
+    const cols = Math.max(...layout.map(([c]) => c)) + 1;
+    const avail = row.parentElement?.clientWidth || 0;
+    if (avail > 0 && cols * (cardW + gap) > avail) {
+      gap = 6;
+      cardW = Math.max(40, Math.floor(avail / cols) - gap);
+      cardH = Math.round(cardW * 190 / 110);
+      row.style.setProperty('--card-w', `${cardW}px`);
+      row.style.setProperty('--card-h', `${cardH}px`);
+      row.classList.add('compact');
+    }
+  }
+  const unitX = cardW + gap;
   const unitY = cardH + 38; // 카드 이름과 줄 사이 간격
 
   if (layout) {
@@ -2145,10 +2175,15 @@ function renderDeck() {
   renderedPerRow = perRow;
   const compact = perRow !== 26 && window.matchMedia('(max-width: 1000px)').matches;
 
-  for (let start = 0; start < deckCards.length; start += perRow) {
+  // 마지막 줄에 카드가 한두 장만 외롭게 남지 않도록 줄마다 장수를 고르게 나눈다(앞 줄이 한 장씩 더 많다).
+  const rowTotal = Math.ceil(deckCards.length / perRow);
+  const baseCount = Math.floor(deckCards.length / rowTotal);
+  const extraRows = deckCards.length % rowTotal;
+  let start = 0;
+  for (let r = 0; r < rowTotal; r++) {
     const row = document.createElement('div');
     row.className = 'deck-row';
-    const count = Math.min(perRow, deckCards.length - start);
+    const count = baseCount + (r < extraRows ? 1 : 0);
 
     for (let index = 0; index < count; index++) {
       const deckIdx = start + index;
@@ -2171,6 +2206,7 @@ function renderDeck() {
       row.appendChild(card);
     }
     fan.appendChild(row);
+    start += count;
   }
 
   // 화면 크기 변화로 다시 그릴 때, 이미 뽑은 카드는 뽑힌 상태로 복원
@@ -2222,7 +2258,7 @@ function selectCard(deckIdx) {
   const el = document.createElement('div');
   el.className = 'drawn-card';
 
-  const layout = SPREAD_LAYOUTS[cardCount];
+  const layout = currentLayout();
   if (layout && cardIndex < layout.length) {
     const [col, rowIdx] = layout[cardIndex];
     const unitX = parseFloat(row.dataset.unitX) || 122;
