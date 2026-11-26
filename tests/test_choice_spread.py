@@ -5,6 +5,11 @@ import app
 
 
 class FakeStream:
+    stop_reason = "end_turn"
+
+    async def get_final_message(self):
+        return type("Final", (), {"stop_reason": self.stop_reason})()
+
     async def __aenter__(self):
         return self
 
@@ -36,7 +41,7 @@ class ChoiceSpreadTest(unittest.TestCase):
         self.assertTrue(all(p["meanings"] for p in spread["positions"]))
 
     def test_other_languages_get_translated_name_and_reason(self):
-        reply = mock.Mock(content=[mock.Mock(text='{"name": "Two-Option Spread (5 cards)", "reason": "Because."}')])
+        reply = mock.Mock(content=[mock.Mock(type="text", text='{"name": "Two-Option Spread (5 cards)", "reason": "Because."}')])
         client = mock.Mock(messages=mock.Mock(create=mock.Mock(return_value=reply)))
         spread = app.build_choice_spread("en", client)
         self.assertEqual(spread["name_translated"], "Two-Option Spread (5 cards)")

@@ -18,7 +18,7 @@
 |---|---|
 | 백엔드 | Python / FastAPI / uvicorn |
 | 프론트엔드 | **단일 HTML 파일** (`static/index.html`, 약 3,400줄). 빌드 도구·프레임워크 없음 |
-| AI | Anthropic Claude (`claude-haiku-4-5-20251001`) |
+| AI | Anthropic Claude (`claude-haiku-5-5`, 환경변수 `CLAUDE_MODEL` 로 교체·롤백) |
 | 인증 | Firebase Authentication (Google + 익명) |
 | DB | Firebase Firestore |
 | 결제 | PortOne(포트원) V2 — KG이니시스 / 카카오페이 / PayPal |
@@ -39,6 +39,7 @@ uvicorn app:app --reload --port 8000
 | 변수 | 용도 | 비고 |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Claude API 호출 | anthropic SDK가 자동으로 읽음 |
+| `CLAUDE_MODEL` | (선택) 서비스가 쓰는 Claude 모델 | 기본 `claude-haiku-5-5`(effort 를 low 로 보낸다). 문제가 생기거나 폐기 공지가 오면 Railway 변수만 바꾸면 된다. 예전 모델로 되돌리려면 `claude-haiku-4-5-20251001` (이 모델에는 effort 를 보내지 않는다). 폐기 일정은 https://platform.claude.com/docs/en/about-claude/model-deprecations |
 | `PORTONE_API_SECRET` | 결제 검증(서버→포트원 조회) | Railway 대시보드에 설정되어 있음 |
 | `PORTONE_WEBHOOK_SECRET` | 환불 자동 처리: 포트원 웹훅 서명 검증 | 포트원 콘솔 웹훅 설정의 시크릿(`whsec_…`). 실연동·테스트 시크릿은 다르므로 둘 다 쓰려면 쉼표로 이어 쓴다. 없으면 웹훅은 503 |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | 환불 자동 처리: 서버가 Firestore 에 접속 | Firebase 콘솔 → 프로젝트 설정 → 서비스 계정 → 새 비공개 키 생성한 JSON 전체. 없으면 웹훅은 503 |

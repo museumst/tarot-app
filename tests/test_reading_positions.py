@@ -7,6 +7,11 @@ import app
 
 
 class FakeStream:
+    stop_reason = "end_turn"
+
+    async def get_final_message(self):
+        return type("Final", (), {"stop_reason": self.stop_reason})()
+
     async def __aenter__(self):
         return self
 

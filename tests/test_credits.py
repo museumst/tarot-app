@@ -233,6 +233,9 @@ class ReadingEndpointChargeTest(unittest.IsolatedAsyncioTestCase):
                     yield "hi"
                 return chunks()
 
+            async def get_final_message(self):
+                return mock.Mock(stop_reason="end_turn")
+
         client = mock.Mock(messages=mock.Mock(stream=mock.Mock(return_value=Stream())))
         with mock.patch.object(app, "get_credit_store", return_value=store), \
                 mock.patch.object(app.anthropic, "AsyncAnthropic", return_value=client):

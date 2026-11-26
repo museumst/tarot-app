@@ -28,6 +28,29 @@ LANG_NAMES = {
     'vi': 'Vietnamese', 'tr': 'Turkish', 'pl': 'Polish',
 }
 
+# 서비스가 쓰는 Claude 모델. 폐기 공지가 오거나 문제가 생기면 코드 수정 없이
+# Railway 변수 CLAUDE_MODEL(예: claude-haiku-4-5-20251001)만 바꿔서 되돌리거나 교체할 수 있다.
+CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-haiku-5-5")
+
+
+def claude_kwargs(max_tokens: int) -> dict:
+    """모든 Claude 호출이 공유하는 모델·토큰 인자.
+
+    Haiku 5.5 는 생각(thinking)이 기본으로 켜져 있어 첫 글자까지 10초 넘게 걸리고 비용도 늘어난다.
+    그래서 effort 를 low 로 낮춘다(생각이 거의 생기지 않고 바로 답한다). effort 를 지원하지 않는
+    이전 모델(Haiku 4.5 등)에는 보내지 않는다.
+    """
+    kwargs = {"model": CLAUDE_MODEL, "max_tokens": max_tokens}
+    if CLAUDE_MODEL.startswith("claude-haiku-5"):
+        kwargs["extra_body"] = {"output_config": {"effort": "low"}}
+    return kwargs
+
+
+def first_text(message) -> str:
+    """응답에서 첫 text 블록의 글만 꺼낸다. Haiku 5.5 는 앞에 thinking 블록이 올 수 있어 content[0] 을 믿으면 안 된다."""
+    return next((b.text for b in message.content if getattr(b, "type", "") == "text"), "")
+
+
 # ── 양자택일(선택) 질문 감지 ──
 # 두 선택지 중 하나를 고르는 질문이면 비교 스프레드 + 비교 프롬프트로 분기한다.
 _BINARY_MARKERS = [
@@ -134,12 +157,11 @@ def _translate_spread_texts(name_en: str, reason_en: str, language: str, client)
     import re as _re
     try:
         tr = client.messages.create(
-            model="claude-haiku-4-5-20251001",
-            max_tokens=200,
+            **claude_kwargs(600),
             messages=[{"role": "user", "content": f"""Translate these JSON values into {LANG_NAMES.get(language, 'English')}. Respond ONLY with JSON, no other text:
 {{"name": {json.dumps(name_en)}, "reason": {json.dumps(reason_en)}}}"""}]
         )
-        m = _re.search(r'\{.*\}', tr.content[0].text, _re.DOTALL)
+        m = _re.search(r'\{.*\}', first_text(tr), _re.DOTALL)
         return json.loads(m.group()) if m else {}
     except Exception:
         return {}
@@ -1221,8 +1243,7 @@ async def select_spread(request: SpreadSelectRequest, user: dict = Depends(requi
     lang_name = LANG_NAMES.get(request.language, 'Korean')
     client = anthropic.Anthropic()
     response = client.messages.create(
-        model="claude-haiku-4-5-20251001",
-        max_tokens=300,
+        **claude_kwargs(1000),
         messages=[{"role": "user", "content": f"""내담자의 질문: {request.question}
 
 사용 가능한 타로 스프레드 목록:
@@ -1239,7 +1260,7 @@ reason 값과 name_translated 값은 반드시 {lang_name}으로 작성하세요
     )
 
     import re
-    text = response.content[0].text.strip()
+    text = first_text(response).strip()
     m = re.search(r'\{.*\}', text, re.DOTALL)
     if not m:
         result = {"index": 1, "name_translated": "", "reason": "질문에 균형 잡힌 시각을 제공하기 위해 선택했습니다.", "options_count": 0}
@@ -1402,8 +1423,7 @@ Structure: use ONLY these sections, in this order, with angle-bracket headings a
         sent = False
         try:
             async with client.messages.stream(
-                model="claude-haiku-4-5-20251001",
-                max_tokens=8000,
+                **claude_kwargs(8000),
                 system=system_prompt,
                 messages=[{"role": "user", "content": user_prompt}]
             ) as stream:
@@ -1412,6 +1432,10 @@ Structure: use ONLY these sections, in this order, with angle-bracket headings a
                     # Escape newlines for SSE
                     escaped = text.replace("\n", "\\n")
                     yield f"data: {escaped}\n\n"
+                final = await stream.get_final_message()
+            # Haiku 5.5 의 안전 분류기가 거절하면 글이 한 글자도 없이 끝난다 → 실패로 보고 차감을 되돌린다
+            if final.stop_reason == "refusal" and not sent:
+                raise RuntimeError("model refused the request")
         except Exception:
             if not sent and grant["kind"] in ("free", "credit"):
                 # 한 글자도 못 보내고 실패했으면 차감을 되돌린다
