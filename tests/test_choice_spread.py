@@ -95,12 +95,12 @@ class QuestionModeRoutingTest(unittest.IsolatedAsyncioTestCase):
 
 
 class ReadingPromptTest(unittest.IsolatedAsyncioTestCase):
-    async def system_prompt(self, spread_name, question):
+    async def system_prompt(self, spread_name, question, card_count=1):
         messages = FakeMessages()
         client = type("Client", (), {"messages": messages})()
         request = app.ReadingRequest(
             question=question, spread_name=spread_name, language="ko",
-            cards=[app.DrawnCard(name_ko="바보", name_en="THE FOOL", meaning="m", reversed=False)])
+            cards=[app.DrawnCard(name_ko="바보", name_en="THE FOOL", meaning="m", reversed=False)] * card_count)
         store = type("Store", (), {"consume_reading": lambda self, *a: {"kind": "free", "free_used": 1, "credits": 0}})()
         with mock.patch.object(app.anthropic, "AsyncAnthropic", return_value=client), \
                 mock.patch.object(app, "get_credit_store", return_value=store):
@@ -114,6 +114,25 @@ class ReadingPromptTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Scenario A is cards 1-2-3 and scenario B is cards 1-4-5", prompt)
         self.assertIn("do NOT force a winner", prompt)
         self.assertNotIn("Treat EACH card except the last one", prompt)       # 3장 비교 지침과 섞이지 않는다
+
+    async def test_ordinary_spread_has_a_fixed_closing_structure(self):
+        prompt = await self.system_prompt("기초 3카드 스프레드 - 미래를 향한 조언", "내년 상반기 일 전망", card_count=3)
+        for heading in ("<카드들의 연결과 흐름>", "<종합 메시지>", "<구체적인 조언>"):
+            self.assertIn(heading, prompt)
+        self.assertLess(prompt.index("<카드들의 연결과 흐름>"), prompt.index("<종합 메시지>"))
+        self.assertLess(prompt.index("<종합 메시지>"), prompt.index("<구체적인 조언>"))
+        self.assertNotIn("<최종 판단>", prompt)                               # 선택 질문 지침과 섞이지 않는다
+
+    async def test_single_card_reading_skips_the_connections_section(self):
+        prompt = await self.system_prompt("1카드 스프레드", "오늘의 흐름", card_count=1)
+        self.assertNotIn("<카드들의 연결과 흐름>", prompt)
+        self.assertIn("<종합 메시지>", prompt)
+
+    async def test_choice_readings_do_not_get_the_ordinary_structure(self):
+        for name in (app.CHOICE_SPREAD_NAME, "양자택일 비교 스프레드"):
+            prompt = await self.system_prompt(name, "선택지 A: 가 vs 선택지 B: 나", card_count=3)
+            self.assertNotIn("<카드들의 연결과 흐름>", prompt)
+            self.assertIn("<최종 판단>", prompt)
 
     async def test_three_card_comparison_keeps_the_original_instructions(self):
         prompt = await self.system_prompt("양자택일 비교 스프레드", "선택지 A: 가 vs 선택지 B: 나")

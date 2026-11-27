@@ -75,7 +75,8 @@ tarot-project/
 │   └── acct-bar.js        # 공통 인증/크레딧 계정바 동작
 ├── output/
 │   ├── cards.json         # 타로 카드 75장 데이터 (meaning/symbols + 보강된 seo 필드)
-│   ├── spreads.json       # 스프레드 28종 데이터
+│   ├── spreads.json       # 스프레드 원본 추출 데이터(28항목, 보존용)
+│   ├── spreads_active.json # 질문하기 탭에서 실제 쓰는 6종 (scripts/build_active_spreads.py 로 생성)
 │   └── i18n/              # 도감 번역 결과: ui_{lang}.json, cards_{lang}.json (14개 언어)
 ├── tarot_images/          # 카드 이미지 (78개) → /images 로 서빙
 ├── menual/                # KG이니시스 상점관리자 PDF 매뉴얼 (참고용)
@@ -374,7 +375,7 @@ PayPal은 `requestPayment`가 **아니라** 버튼을 미리 렌더링하는 방
 ## 11. 타로 도메인 로직
 
 ### 스프레드 선택 (`/api/select-spread`)
-질문을 Claude에게 보내 28종 중 적합한 것을 고르게 합니다.
+질문을 Claude에게 보내 `spreads_active.json` 의 6종(3카드·기초 3카드·교차 3카드·관계 3카드·호스슈 7카드·켈트 십자가)과 선택 비교 스프레드 중 적합한 것을 고르게 합니다. 목록 변경은 `scripts/build_active_spreads.py` 를 고치고 다시 실행합니다. 종류와 답변 구성 전체는 `SPREADS.md` 참고.
 
 ### 양자택일(선택) 질문 특별 처리
 "A vs B", "이직할까 말까", "제주도·부산·강릉 중 어디" 같은 **선택 질문**을 감지해 **비교 스프레드**를 동적으로 생성합니다.

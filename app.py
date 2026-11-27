@@ -365,13 +365,17 @@ async def get_daily_cards(lang: str = "ko"):
     return JSONResponse(data, headers={"Cache-Control": "public, max-age=3600"})
 
 
+def load_active_spreads() -> list:
+    """질문하기 탭에서 쓰는 스프레드 목록. 원본 추출 데이터(spreads.json)에서 고른 것은
+    output/spreads_active.json 이며 scripts/build_active_spreads.py 로 만든다."""
+    with open(os.path.join(BASE_DIR, "output", "spreads_active.json"), encoding="utf-8") as f:
+        spreads = json.load(f)
+    return [s for s in spreads if s.get("card_count") and s.get("positions") and s.get("name")]
+
+
 @app.get("/api/spreads")
 async def get_spreads():
-    with open(os.path.join(BASE_DIR, "output", "spreads.json"), encoding="utf-8") as f:
-        spreads = json.load(f)
-    # Filter spreads with actual card positions
-    valid_spreads = [s for s in spreads if s.get("card_count") and s.get("positions")]
-    return valid_spreads
+    return load_active_spreads()
 
 
 # ──────────────────────────────────────────────────────────────
@@ -1236,12 +1240,7 @@ class SpreadSelectRequest(BaseModel):
 async def select_spread(request: SpreadSelectRequest, user: dict = Depends(require_user)):
     if request.mode == 'choice':
         return build_choice_spread(request.language, anthropic.Anthropic())
-    with open(os.path.join(BASE_DIR, "output", "spreads.json"), encoding="utf-8") as f:
-        spreads = json.load(f)
-    valid_spreads = [
-        s for s in spreads
-        if s.get("card_count") and s.get("positions") and s.get("name")
-    ]
+    valid_spreads = load_active_spreads()
 
     # 비교 스프레드를 후보 마지막에 포함(선택 질문의 의미 기반 폴백)
     candidates = valid_spreads + [COMPARISON_SPREAD]
@@ -1434,6 +1433,26 @@ IMPORTANT - This is a CHOICE question. The client is torn between options and wa
 Structure: use ONLY these sections, in this order, with angle-bracket headings and NO other sections (no opening summary or verdict before the first card section, and no separate section about connections between cards):
 1) The card sections, one per card, in card order (in Korean use the exact heading format specified above).
 2) LAST, a section <최종 판단> (Korean) / <Final Judgment> that: (a) states the overall reading in one sentence, in the soft tone above (which option looks more favorable, or that the cards show no meaningful difference), (b) gives two or three concrete reasons, each tied to a specific card, (c) one sentence on what to keep in mind if the client goes the other way (or, if there is no difference, one sentence on what each path asks of them), (d) if the margin is slim or there is no difference, one concrete tie-breaker question for the client, (e) ends with ONE short sentence saying this is guidance for reflection and the final decision is the client's."""
+        else:
+            # 일반 스프레드: 카드별 섹션 뒤의 구성을 고정한다(호출마다 소제목이 달라지지 않도록)
+            if len(request.cards) > 1:
+                system_prompt += """
+
+Structure: use ONLY these sections, in this order, with angle-bracket headings and NO other sections:
+1) Begin directly with the section for card 1. Do not write an introduction or summary before it, and never repeat a paragraph.
+2) One section per card in card order, using the required heading format.
+3) <카드들의 연결과 흐름> (Korean) / <Connections and Flow> : how the cards relate to each other and what story they tell together.
+4) <종합 메시지> (Korean) / <Overall Message> : the single main message of the whole reading, answering the client's question.
+5) <구체적인 조언> (Korean) / <Practical Advice> : concrete, realistic steps the client can take, as a numbered list (1), 2), 3)).
+Use exactly these three closing headings, in the response language (in Korean copy them exactly)."""
+            else:
+                system_prompt += """
+
+Structure: use ONLY these sections, in this order, with angle-bracket headings and NO other sections:
+1) Begin directly with the section for the card, using the required heading format. Do not write an introduction before it.
+2) <종합 메시지> (Korean) / <Overall Message> : the single main message of the reading, answering the client's question.
+3) <구체적인 조언> (Korean) / <Practical Advice> : concrete, realistic steps the client can take, as a numbered list (1), 2), 3)).
+Use exactly these two closing headings, in the response language (in Korean copy them exactly)."""
 
         sent = False
         try:

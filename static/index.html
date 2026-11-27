@@ -475,11 +475,6 @@
       font-size: .85rem;
       text-align: center;
     }
-    #drawn-row.compact .drawn-card-name {
-      font-size: .66rem;
-      line-height: 1.25;
-      max-width: calc(var(--card-w) + 6px);
-    }
 
     /* ── Reading ── */
     .reading-cards {
@@ -2095,8 +2090,12 @@ const SPREAD_LAYOUTS = {
 // 양자택일 5장 배치(뽑는 순서대로): 1 현재 상황(가운데 아래) → 2 A 가까운 미래 → 3 A 결과 → 4 B 가까운 미래 → 5 B 결과.
 // 왼쪽이 선택지 A, 오른쪽이 선택지 B인 V자 모양이다. [col, row] 이고 row 는 소수(반 칸 단위)를 쓴다.
 const CHOICE_LAYOUT = [[2, 1.1], [1, 0.55], [0, 0], [3, 0.55], [4, 0]];
+// 호스슈 7장 배치(뽑는 순서대로): 1·2는 왼쪽 아래에서 위로, 3·4·5는 윗부분 아치, 6·7은 오른쪽에서 아래로 내려오는 말발굽(∩) 모양.
+// 양자택일과 같은 5칸 폭이라 좁은 화면에서도 같은 방식으로 카드를 줄여 맞춘다.
+const HORSESHOE_LAYOUT = [[0, 2], [0, 1], [1, 0.5], [2, 0], [3, 0.5], [4, 1], [4, 2]];
+const WIDE_LAYOUTS = { choice: CHOICE_LAYOUT, horseshoe: HORSESHOE_LAYOUT };
 function currentLayout() {
-  return selectedSpread?.layout === 'choice' ? CHOICE_LAYOUT : SPREAD_LAYOUTS[cardCount];
+  return WIDE_LAYOUTS[selectedSpread?.layout] || SPREAD_LAYOUTS[cardCount];
 }
 
 function initDrawnRow() {
@@ -2111,8 +2110,8 @@ function initDrawnRow() {
   let cardH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--card-h')) || 190;
   let gap = 12;
 
-  // 가로로 5칸이 필요한 양자택일 배치는 좁은 화면에서 카드 크기를 줄여 폭에 맞춘다.
-  if (layout === CHOICE_LAYOUT) {
+  // 가로로 5칸이 필요한 양자택일·호스슈 배치는 좁은 화면에서 카드 크기를 줄여 폭에 맞춘다.
+  if (Object.values(WIDE_LAYOUTS).includes(layout)) {
     const cols = Math.max(...layout.map(([c]) => c)) + 1;
     const avail = row.parentElement?.clientWidth || 0;
     if (avail > 0 && cols * (cardW + gap) > avail) {
@@ -2125,7 +2124,7 @@ function initDrawnRow() {
     }
   }
   const unitX = cardW + gap;
-  const unitY = cardH + 38; // 카드 이름과 줄 사이 간격
+  const unitY = cardH + 16; // 줄 사이 간격 (뽑은 카드 아래에는 이름을 쓰지 않는다)
 
   if (layout) {
     const maxCol = Math.max(...layout.map(([c]) => c));
@@ -2271,8 +2270,7 @@ function selectCard(deckIdx) {
   el.innerHTML = `
     <div class="drawn-card-img">
       <img src="/images/${card.image_file}" alt="${card.name_en}" loading="lazy" />
-    </div>
-    <div class="drawn-card-name">${currentLang === 'ko' ? card.name_ko : card.name_en}</div>`;
+    </div>`;
   row.appendChild(el);
 
   document.getElementById('draw-counter').textContent = drawnCards.length;
