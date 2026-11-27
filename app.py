@@ -1295,6 +1295,9 @@ reason 값과 name_translated 값은 반드시 {lang_name}으로 작성하세요
     if is_choice:
         # 선택지 개수: AI 판단(우선) → 실패 시 정규식 폴백
         n = ai_n if ai_n >= 2 else count_options(request.question)
+        if n == 2:
+            # 두 갈래 선택은 양자택일 메뉴와 같은 5장 스프레드로 본다
+            return build_choice_spread(request.language, client)
         return build_comparison_spread(n, request.language, client)
 
     spread = dict(chosen)
@@ -1404,7 +1407,7 @@ IMPORTANT - This is a TWO-OPTION decision reading with a fixed 5-card layout. Th
 3) Option A - the outcome: where choosing A is likely to end up
 4) Option B - the near future: what is likely to happen within about one month if the client chooses B
 5) Option B - the outcome: where choosing B is likely to end up
-Option A and Option B are the first and second options named in the user's question, in that order. Refer to them by the user's own wording (for example "A (the startup)"), never only "option A" or "card 2".
+Option A and Option B are the first and second options named in the user's question, in that order. Refer to them by the user's own wording (for example "A (the startup)"), never only "option A" or "card 2". If the question is a yes/no decision (for example "whether to take it or not", "할지 말지"), Option A is going ahead with it and Option B is not doing it (keeping the current course).
 - Scenario A is cards 1-2-3 and scenario B is cards 1-4-5. Read card 1 as the starting point of both. Let each scenario read as one story: starting point, then near future, then outcome. In the outcome sections, connect back to the near-future card of the same option.
 - Present the near future and the outcome as what is MOST LIKELY to happen if the client takes no special action, and as a tendency, never as a fixed fate or a certainty.
 - Compare real contrasts between A and B (for example a rocky start with a good outcome versus a smooth start that plateaus) instead of describing each card in isolation.

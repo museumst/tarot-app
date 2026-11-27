@@ -72,6 +72,28 @@ class SelectSpreadEndpointTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((spread["card_count"], spread["layout"]), (5, "choice"))
 
 
+class QuestionModeRoutingTest(unittest.IsolatedAsyncioTestCase):
+    def ai_answer(self, options_count):
+        text = '{"index": 1, "name_translated": "", "reason": "r", "options_count": %d}' % options_count
+        block = mock.Mock(type="text", text=text)
+        return mock.Mock(messages=mock.Mock(create=mock.Mock(return_value=mock.Mock(content=[block]))))
+
+    async def select(self, question, options_count):
+        req = app.SpreadSelectRequest(question=question, language="ko", mode="reading")
+        with mock.patch.object(app.anthropic, "Anthropic", return_value=self.ai_answer(options_count)):
+            return await app.select_spread(req, user={"sub": "u1"})
+
+    async def test_two_option_question_gets_the_five_card_spread(self):
+        spread = await self.select("새 프로젝트를 할지 말지 고민돼", 2)
+        self.assertEqual((spread["card_count"], spread["layout"]), (5, "choice"))
+        self.assertEqual(spread["name"], app.CHOICE_SPREAD_NAME)
+
+    async def test_three_option_question_keeps_the_comparison_spread(self):
+        spread = await self.select("제주도, 부산, 강릉 중 어디로 갈까", 3)
+        self.assertEqual(spread["card_count"], 4)
+        self.assertNotIn("layout", spread)
+
+
 class ReadingPromptTest(unittest.IsolatedAsyncioTestCase):
     async def system_prompt(self, spread_name, question):
         messages = FakeMessages()
