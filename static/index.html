@@ -484,6 +484,11 @@
       justify-content: center;
       margin-bottom: 28px;
     }
+    /* 카드 뽑기 화면의 배열을 그대로 유지하는 결과 화면 (좌표는 renderReadingCards 가 계산) */
+    .reading-cards.laid-out { display: block; position: relative; margin-left: auto; margin-right: auto; }
+    .reading-cards.laid-out .drawn-card { position: absolute; width: var(--card-w); }
+    .reading-cards.laid-out .drawn-card-name { line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+    .reading-cards.compact .drawn-card-name { font-size: .72rem; }
     .reading-output {
       background: rgba(14,16,30,.6);
       border: 1px solid rgba(196,169,107,.2);
@@ -2098,6 +2103,26 @@ function currentLayout() {
   return WIDE_LAYOUTS[selectedSpread?.layout] || SPREAD_LAYOUTS[cardCount];
 }
 
+// 배치 레이아웃과 카드 크기를 계산한다. 뽑기 화면과 리딩 결과 화면이 같은 배치를 쓰도록 공용으로 둔다.
+// 가로 칸 수가 많은 배치(4·8장, 양자택일·호스슈 5칸)는 좁은 화면에서 카드 크기를 줄여 폭에 맞춘다.
+function layoutMetrics(layout, avail) {
+  const root = getComputedStyle(document.documentElement);
+  let cardW = parseInt(root.getPropertyValue('--card-w')) || 110;
+  let cardH = parseInt(root.getPropertyValue('--card-h')) || 190;
+  let gap = 12;
+  let compact = false;
+  if (layout) {
+    const cols = Math.max(...layout.map(([c]) => c)) + 1;
+    if (avail > 0 && cols * (cardW + gap) > avail) {
+      gap = 6;
+      cardW = Math.max(40, Math.floor(avail / cols) - gap);
+      cardH = Math.round(cardW * 190 / 110);
+      compact = true;
+    }
+  }
+  return { cardW, cardH, gap, compact, unitX: cardW + gap };
+}
+
 function initDrawnRow() {
   const row = document.getElementById('drawn-row');
   row.innerHTML = '';
@@ -2106,25 +2131,14 @@ function initDrawnRow() {
   row.style.removeProperty('--card-w');
   row.style.removeProperty('--card-h');
   const layout = currentLayout();
-  let cardW = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--card-w')) || 110;
-  let cardH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--card-h')) || 190;
-  let gap = 12;
-
-  // 가로로 5칸이 필요한 양자택일·호스슈 배치는 좁은 화면에서 카드 크기를 줄여 폭에 맞춘다.
-  if (Object.values(WIDE_LAYOUTS).includes(layout)) {
-    const cols = Math.max(...layout.map(([c]) => c)) + 1;
-    const avail = row.parentElement?.clientWidth || 0;
-    if (avail > 0 && cols * (cardW + gap) > avail) {
-      gap = 6;
-      cardW = Math.max(40, Math.floor(avail / cols) - gap);
-      cardH = Math.round(cardW * 190 / 110);
-      row.style.setProperty('--card-w', `${cardW}px`);
-      row.style.setProperty('--card-h', `${cardH}px`);
-      row.classList.add('compact');
-    }
+  const m = layoutMetrics(layout, row.parentElement?.clientWidth || 0);
+  if (m.compact) {
+    row.style.setProperty('--card-w', `${m.cardW}px`);
+    row.style.setProperty('--card-h', `${m.cardH}px`);
+    row.classList.add('compact');
   }
-  const unitX = cardW + gap;
-  const unitY = cardH + 16; // 줄 사이 간격 (뽑은 카드 아래에는 이름을 쓰지 않는다)
+  const unitX = m.unitX;
+  const unitY = m.cardH + 16; // 줄 사이 간격 (뽑은 카드 아래에는 이름을 쓰지 않는다)
 
   if (layout) {
     const maxCol = Math.max(...layout.map(([c]) => c));
@@ -2359,13 +2373,42 @@ function renderStoredDaily(data, output) {
 function renderReadingCards() {
   const container = document.getElementById('reading-cards');
   container.innerHTML = '';
-  drawnCards.forEach(({ card }) => {
+  container.classList.remove('laid-out', 'compact');
+  ['position', 'width', 'height', 'display', '--card-w', '--card-h'].forEach((k) => container.style.removeProperty(k));
+
+  // 카드 뽑기 화면에서 만든 배열(십자형·피라미드·양자택일 V자 등)을 그대로 유지한다.
+  const layout = currentLayout();
+  const useLayout = Array.isArray(layout) && layout.length === drawnCards.length;
+  let unitX = 0, unitY = 0;
+  if (useLayout) {
+    const m = layoutMetrics(layout, container.parentElement?.clientWidth || 0);
+    if (m.compact) {
+      container.style.setProperty('--card-w', `${m.cardW}px`);
+      container.style.setProperty('--card-h', `${m.cardH}px`);
+      container.classList.add('compact');
+    }
+    const nameH = m.compact ? 34 : 40;          // 카드 아래 이름(최대 2줄) 자리
+    unitX = m.unitX;
+    unitY = m.cardH + 8 + nameH + 14;
+    const maxCol = Math.max(...layout.map(([c]) => c));
+    const maxRow = Math.max(...layout.map(([, r]) => r));
+    container.classList.add('laid-out');
+    container.style.width  = `${(maxCol + 1) * unitX}px`;
+    container.style.height = `${maxRow * unitY + m.cardH + 8 + nameH}px`;
+  }
+
+  drawnCards.forEach(({ card }, i) => {
     const el = document.createElement('a');
     el.className = 'drawn-card';
     const slug = card.name_en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     el.href = `${currentLang === 'ko' ? '' : `/${currentLang}`}/card/${slug}`;
     el.target = '_blank';
     el.rel = 'noopener noreferrer';
+    if (useLayout) {
+      const [col, rowIdx] = layout[i];
+      el.style.left = `${col * unitX}px`;
+      el.style.top  = `${rowIdx * unitY}px`;
+    }
     el.innerHTML = `
       <div class="drawn-card-img">
         <img src="/images/${card.image_file}" alt="${card.name_en}" loading="lazy" />
