@@ -44,6 +44,10 @@
     .detail-date { color:var(--muted); font-size:.82rem; }
     h2 { margin:5px 0 4px; font-size:1.5rem; line-height:1.4; font-weight:600; overflow-wrap:anywhere; }
     .spread-name { color:var(--gold); margin-bottom:24px; }
+    .share-btn { display:inline-flex; align-items:center; gap:8px; margin:0 0 6px; padding:9px 16px; border:1px solid rgba(196,169,107,.55); border-radius:8px; background:rgba(196,169,107,.12); color:var(--gold); font:inherit; font-size:.9rem; cursor:pointer; }
+    .share-btn:hover:not(:disabled),.share-btn:focus-visible { background:rgba(196,169,107,.24); border-color:var(--gold); }
+    .share-btn:disabled { opacity:.6; cursor:wait; }
+    .share-btn svg { width:1.15em; height:1.15em; flex-shrink:0; }
     .section { margin-top:26px; }
     h3 { margin:0 0 12px; color:var(--gold); font-size:1rem; font-weight:600; }
     .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:13px; }
@@ -84,6 +88,7 @@
     @media (max-width:390px) { #acct-bar select { max-width:94px; } }
   </style>
   <script src="/static/analytics.js?v=1"></script>
+  <script src="/static/share.js?v=1"></script>
 </head>
   <body class="site-shell">
   <header class="topbar site-topbar" id="acct-bar">
@@ -158,6 +163,24 @@ const googleProvider = () => { const p = new GoogleAuthProvider(); p.setCustomPa
       vi:{brand:'Ultra Tarot',title:'Bài đọc đã lưu',caption:'Chọn bài đọc để xem lại.',home:'Bài đọc mới',login:'Đăng nhập Google',link:'Liên kết Google',back:'← Danh sách',loading:'Đang tải bài đọc đã lưu.',empty:'Chưa có bài đọc nào.',choose:'Chọn một bài đọc trong danh sách.',loginNeeded:'Đăng nhập để xem bài đọc đã lưu.',linkHint:'Liên kết Google để xem trên thiết bị khác.',failed:'Không thể tải bài đọc.',question:'Câu hỏi',spread:'Trải bài',cards:'Lá bài đã rút',reading:'Diễn giải',delete:'Xóa',deleteConfirm:'Xóa bài đọc này? Không thể hoàn tác.',deleteFailed:'Không thể xóa.'},
       tr:{brand:'Ultra Tarot',title:'Kaydedilen açılımlar',caption:'Yeniden okumak için bir açılım seçin.',home:'Yeni açılım',login:'Google ile giriş yap',link:'Google hesabını bağla',back:'← Liste',loading:'Kaydedilen açılımlar yükleniyor.',empty:'Henüz kaydedilmiş açılım yok.',choose:'Listeden bir açılım seçin.',loginNeeded:'Kayıtlı açılımları görmek için giriş yapın.',linkHint:'Diğer cihazlardan erişmek için Google hesabını bağlayın.',failed:'Açılımlar yüklenemedi.',question:'Soru',spread:'Açılım',cards:'Çekilen kartlar',reading:'Yorum',delete:'Sil',deleteConfirm:'Bu açılım silinsin mi? Bu işlem geri alınamaz.',deleteFailed:'Silinemedi.'},
       pl:{brand:'Ultra Tarot',title:'Zapisane rozkłady',caption:'Wybierz rozkład, aby do niego wrócić.',home:'Nowy rozkład',login:'Zaloguj przez Google',link:'Połącz konto Google',back:'← Lista',loading:'Wczytywanie zapisanych rozkładów.',empty:'Brak zapisanych rozkładów.',choose:'Wybierz rozkład z listy.',loginNeeded:'Zaloguj się, aby zobaczyć zapisane rozkłady.',linkHint:'Połącz Google, aby korzystać z innych urządzeń.',failed:'Nie udało się wczytać rozkładów.',question:'Pytanie',spread:'Rozkład',cards:'Wylosowane karty',reading:'Interpretacja',delete:'Usuń',deleteConfirm:'Usunąć ten rozkład? Tej operacji nie można cofnąć.',deleteFailed:'Nie udało się usunąć.'}
+    };
+    // 공유 문구는 본 사이트(index.html)와 같은 번역을 쓴다.
+    const SHARE = {
+      ko:{share:'결과 공유',modalTitle:'결과 공유',copyImage:'이미지 복사',saveImage:'이미지 저장',copyLink:'링크 복사',copiedImage:'이미지를 복사했어요',copiedLink:'링크를 복사했어요',ready:'이미지를 저장했어요 · 공유해 보세요!',failed:'공유에 실패했어요'},
+      en:{share:'Share Result',modalTitle:'Share Result',copyImage:'Copy Image',saveImage:'Save Image',copyLink:'Copy Link',copiedImage:'Image copied',copiedLink:'Link copied',ready:'Image saved — share it!',failed:'Sharing failed'},
+      ja:{share:'結果をシェア',modalTitle:'結果をシェア',copyImage:'画像をコピー',saveImage:'画像を保存',copyLink:'リンクをコピー',copiedImage:'画像をコピーしました',copiedLink:'リンクをコピーしました',ready:'画像を保存しました。シェアしてください！',failed:'共有に失敗しました'},
+      es:{share:'Compartir',modalTitle:'Compartir',copyImage:'Copiar imagen',saveImage:'Guardar imagen',copyLink:'Copiar enlace',copiedImage:'Imagen copiada',copiedLink:'Enlace copiado',ready:'¡Imagen guardada, compártela!',failed:'Error al compartir'},
+      fr:{share:'Partager',modalTitle:'Partager',copyImage:'Copier l\'image',saveImage:'Enregistrer l\'image',copyLink:'Copier le lien',copiedImage:'Image copiée',copiedLink:'Lien copié',ready:'Image enregistrée — partagez-la !',failed:'Échec du partage'},
+      de:{share:'Teilen',modalTitle:'Teilen',copyImage:'Bild kopieren',saveImage:'Bild speichern',copyLink:'Link kopieren',copiedImage:'Bild kopiert',copiedLink:'Link kopiert',ready:'Bild gespeichert – teile es!',failed:'Teilen fehlgeschlagen'},
+      pt:{share:'Compartilhar',modalTitle:'Compartilhar',copyImage:'Copiar imagem',saveImage:'Salvar imagem',copyLink:'Copiar link',copiedImage:'Imagem copiada',copiedLink:'Link copiado',ready:'Imagem salva — compartilhe!',failed:'Falha ao compartilhar'},
+      th:{share:'แชร์ผลลัพธ์',modalTitle:'แชร์ผลลัพธ์',copyImage:'คัดลอกรูป',saveImage:'บันทึกรูป',copyLink:'คัดลอกลิงก์',copiedImage:'คัดลอกรูปแล้ว',copiedLink:'คัดลอกลิงก์แล้ว',ready:'บันทึกรูปแล้ว มาแชร์กันเลย!',failed:'แชร์ไม่สำเร็จ'},
+      ru:{share:'Поделиться',modalTitle:'Поделиться',copyImage:'Копировать изображение',saveImage:'Сохранить изображение',copyLink:'Копировать ссылку',copiedImage:'Изображение скопировано',copiedLink:'Ссылка скопирована',ready:'Изображение сохранено — поделитесь!',failed:'Не удалось поделиться'},
+      zh:{share:'分享结果',modalTitle:'分享结果',copyImage:'复制图片',saveImage:'保存图片',copyLink:'复制链接',copiedImage:'图片已复制',copiedLink:'链接已复制',ready:'图片已保存，快分享吧！',failed:'分享失败'},
+      it:{share:'Condividi',modalTitle:'Condividi',copyImage:'Copia immagine',saveImage:'Salva immagine',copyLink:'Copia link',copiedImage:'Immagine copiata',copiedLink:'Link copiato',ready:'Immagine salvata — condividila!',failed:'Condivisione non riuscita'},
+      id:{share:'Bagikan',modalTitle:'Bagikan',copyImage:'Salin gambar',saveImage:'Simpan gambar',copyLink:'Salin tautan',copiedImage:'Gambar disalin',copiedLink:'Tautan disalin',ready:'Gambar tersimpan — bagikan!',failed:'Gagal membagikan'},
+      vi:{share:'Chia Sẻ',modalTitle:'Chia Sẻ',copyImage:'Sao chép ảnh',saveImage:'Lưu ảnh',copyLink:'Sao chép liên kết',copiedImage:'Đã sao chép ảnh',copiedLink:'Đã sao chép liên kết',ready:'Đã lưu ảnh — hãy chia sẻ!',failed:'Chia sẻ thất bại'},
+      tr:{share:'Paylaş',modalTitle:'Paylaş',copyImage:'Görseli kopyala',saveImage:'Görseli kaydet',copyLink:'Bağlantıyı kopyala',copiedImage:'Görsel kopyalandı',copiedLink:'Bağlantı kopyalandı',ready:'Görsel kaydedildi — paylaşın!',failed:'Paylaşım başarısız'},
+      pl:{share:'Udostępnij',modalTitle:'Udostępnij',copyImage:'Kopiuj obraz',saveImage:'Zapisz obraz',copyLink:'Kopiuj link',copiedImage:'Skopiowano obraz',copiedLink:'Skopiowano link',ready:'Obraz zapisany — udostępnij!',failed:'Udostępnianie nie powiodło się'}
     };
     const NAV = {
       ko:['앱 소개','타로카드란?','타로카드 도감','저장한 리딩'], en:['About','What is Tarot?','Card Guide','Saved Readings'],
@@ -237,6 +260,31 @@ const googleProvider = () => { const p = new GoogleAuthProvider(); p.setCustomPa
       return q || record.spreadName || t('title');
     }
 
+    const SHARE_ICON='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/></svg>';
+    // 저장한 리딩을 결과 이미지로 만들어 공유한다 (이미지 만들기·공유 시트·모달은 /static/share.js)
+    function shareButton(record) {
+      const strings={...(SHARE[lang] || SHARE.en), text:t('brand')};
+      const button=document.createElement('button'); button.type='button'; button.className='share-btn';
+      button.innerHTML=SHARE_ICON; button.append(Object.assign(document.createElement('span'),{textContent:strings.share}));
+      button.addEventListener('click',async () => {
+        window.track?.('share',{content_type:'saved_reading',language:lang});
+        button.disabled=true;
+        try {
+          const readingLang=record.language || lang;
+          await window.UltraShare.open({
+            question:recordTitle(record),
+            cards:(record.cards || []).slice(0,5).map(card => ({
+              image_file:card.image_file,
+              name:readingLang==='ko' ? (card.name_ko || card.name_en || '') : (card.name_en || '')
+            })),
+            body:record.reading || '',
+            strings
+          });
+        } finally { button.disabled=false; }
+      });
+      return button;
+    }
+
     function showDetail(record) {
       const detail = document.getElementById('reading-detail');
       const state = document.getElementById('detail-state');
@@ -246,6 +294,7 @@ const googleProvider = () => { const p = new GoogleAuthProvider(); p.setCustomPa
       const title = document.createElement('h2'); title.textContent=recordTitle(record);
       const spread = document.createElement('div'); spread.className='spread-name'; spread.textContent=record.spreadName || '';
       detail.append(dateEl,title,spread);
+      if (record.reading) detail.append(shareButton(record));
       if (record.cards?.length) {
         const section=document.createElement('section'); section.className='section';
         const heading=document.createElement('h3'); heading.textContent=t('cards');
