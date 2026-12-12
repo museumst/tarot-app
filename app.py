@@ -9,6 +9,8 @@ import jwt
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.datastructures import MutableHeaders
+from starlette.staticfiles import NotModifiedResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, StreamingResponse, HTMLResponse, PlainTextResponse, Response, RedirectResponse, JSONResponse
 from pydantic import BaseModel
@@ -269,6 +271,35 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class HtmlNoCacheMiddleware:
+    """HTML 응답에 Cache-Control: no-cache 를 붙인다.
+
+    캐시 설정이 없으면 브라우저가 Last-Modified 만 보고 예전 HTML 을 한동안 그대로 써서, 배포 직후에도
+    방문자가 옛 화면을 볼 수 있다. no-cache 는 '저장은 하되 쓰기 전에 서버에 확인'이라는 뜻이라
+    파일 응답(ETag)은 바뀐 게 없으면 304 로 가볍게 끝난다. 헤더만 고치므로 스트리밍 응답(AI 리딩)에는 영향이 없고,
+    이미 Cache-Control 이 있는 응답과 HTML 이 아닌 응답(이미지·JSON 등)은 건드리지 않는다.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_cache_header(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                if headers.get("content-type", "").startswith("text/html") and "cache-control" not in headers:
+                    headers["Cache-Control"] = "no-cache"
+            await send(message)
+
+        await self.app(scope, receive, send_with_cache_header)
+
+
+app.add_middleware(HtmlNoCacheMiddleware)
+
 # 스테이징 서버(Railway 변수 SITE_ENV=staging)는 검색엔진에 잡히지 않게 한다. 운영 서버에는 아무 영향이 없다.
 IS_STAGING = os.environ.get("SITE_ENV", "").strip().lower() == "staging"
 
@@ -294,14 +325,30 @@ app.mount("/images", CachedImageStaticFiles(directory=os.path.join(BASE_DIR, "ta
 app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
 
 
+_static_files = StaticFiles(directory=os.path.join(BASE_DIR, "static"))
+
+
+def html_file_response(request: Request, filename: str):
+    """static/ 의 HTML 파일을 내려준다. 브라우저가 가진 사본과 같으면(ETag·수정시각) 본문 없이 304 로 답한다.
+
+    HtmlNoCacheMiddleware 가 'no-cache'(쓰기 전에 확인)를 붙이므로, 이 확인이 가볍게 끝나야 한다.
+    FileResponse 는 라우트에서 쓰면 304 를 스스로 판단하지 않아서 직접 확인한다.
+    """
+    path = os.path.join(BASE_DIR, "static", filename)
+    response = FileResponse(path, stat_result=os.stat(path))
+    if _static_files.is_not_modified(response.headers, request.headers):
+        return NotModifiedResponse(response.headers)
+    return response
+
+
 @app.get("/")
-async def index():
-    return FileResponse(os.path.join(BASE_DIR, "static", "index.html"))
+async def index(request: Request):
+    return html_file_response(request, "index.html")
 
 
 @app.get("/saved-readings")
-async def saved_readings_page():
-    return FileResponse(os.path.join(BASE_DIR, "static", "saved-readings.html"))
+async def saved_readings_page(request: Request):
+    return html_file_response(request, "saved-readings.html")
 
 
 # ── 검색엔진 소유권 확인 파일 (루트 경로에서 그대로 서빙되어야 함) ──
@@ -316,8 +363,8 @@ async def naver_site_verification():
 
 
 @app.get("/legal.html")
-async def legal():
-    return FileResponse(os.path.join(BASE_DIR, "static", "legal.html"))
+async def legal(request: Request):
+    return html_file_response(request, "legal.html")
 
 
 @app.get("/api/cards")
