@@ -285,8 +285,11 @@
     try {
       const cv = await buildCanvas({ question, cards, body });
 
-      // 1) 이미지까지 공유 가능한 환경(주로 모바일) → 네이티브 공유 시트
-      const jpg = await canvasToBlob(cv, 'image/jpeg', 0.9);
+      // 1) 터치 기기(폰·태블릿)에서 이미지 공유가 가능하면 → 네이티브 공유 시트
+      //    마우스 기반 데스크톱은 제외: 맥 사파리의 공유 시트 "복사하기"는 이미지+파일을 함께
+      //    클립보드에 넣어 카톡 PC에 붙이면 2장이 되므로, 아래 모달(PNG 1장 복사)을 쓴다.
+      const touch = (navigator.maxTouchPoints || 0) > 0;
+      const jpg = touch ? await canvasToBlob(cv, 'image/jpeg', 0.9) : null;
       const file = jpg ? new File([jpg], 'ultratarot.jpg', { type: 'image/jpeg' }) : null;
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], text: `${strings.text || ''} — ${SHARE_URL}` });
