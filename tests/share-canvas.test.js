@@ -53,3 +53,9 @@ test('both pages load the shared share script', () => {
     assert.match(html, /<script src="\/static\/share\.js\?v=\d+"><\/script>/, file);
   }
 });
+
+test('saved image file name carries the local date and time (YYMMDD_HHMM)', () => {
+  const { scope } = makeScope();
+  assert.equal(scope.UltraShare.fileName(new Date(2026, 11, 14, 17, 33)), 'ultratarot_261214_1733.jpg');
+  assert.equal(scope.UltraShare.fileName(new Date(2027, 0, 5, 9, 7)), 'ultratarot_270105_0907.jpg');
+});

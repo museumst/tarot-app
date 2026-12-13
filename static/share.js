@@ -4,7 +4,7 @@
  * 지원하지 않는 환경(주로 데스크톱)에서는 공유 모달(이미지 복사·저장, 링크 복사, SNS)을 띄운다.
  *
  * UltraShare.open({ question, cards: [{ image_file, name }], body, strings })
- *   strings: { text, modalTitle, copyImage, saveImage, copyLink, copiedImage, copiedLink, ready, failed }
+ *   strings: { text, modalTitle, copyImage, saveImage, copiedImage, ready, failed }
  *   notify(msg, ms) 를 넘기면 그걸로 알림을 띄우고, 없으면 내장 토스트를 쓴다.
  */
 (function (root) {
@@ -136,24 +136,11 @@
     return cv;
   }
 
-  // 클립보드 복사 (Clipboard API 차단/비보안 컨텍스트 대비 폴백 포함)
-  async function copyText(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch (e) {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
-        document.body.appendChild(ta);
-        ta.select();
-        const ok = document.execCommand('copy');
-        ta.remove();
-        return ok;
-      } catch (e2) { return false; }
-    }
+  // 저장 파일명: ultratarot_YYMMDD_HHMM.jpg (사용자 현지 시각, 중복 방지)
+  function fileName(date = new Date()) {
+    const p = (n) => String(n).padStart(2, '0');
+    const d = `${p(date.getFullYear() % 100)}${p(date.getMonth() + 1)}${p(date.getDate())}`;
+    return `ultratarot_${d}_${p(date.getHours())}${p(date.getMinutes())}.jpg`;
   }
 
   /* ── 모달 (처음 열 때 한 번만 만든다) ── */
@@ -183,7 +170,6 @@
       <div class="ultrashare-actions">
         <button class="ultrashare-act" id="ultrashare-copy-image" type="button"><svg ${SVG}><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg><span></span></button>
         <button class="ultrashare-act" id="ultrashare-save-image" type="button"><svg ${SVG}><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg><span></span></button>
-        <button class="ultrashare-act" id="ultrashare-copy-link" type="button"><svg ${SVG}><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span></span></button>
       </div>
       <div class="ultrashare-sns">
         <button type="button" data-sns="x">𝕏</button>
@@ -240,14 +226,10 @@
       const blob = await canvasToBlob(current.canvas, 'image/jpeg', 0.9);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = 'ultratarot.jpg';
+      a.href = url; a.download = fileName();
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       toast(current.strings.ready, 2400);
-    });
-
-    document.getElementById('ultrashare-copy-link').addEventListener('click', async () => {
-      toast((await copyText(SHARE_URL)) ? current.strings.copiedLink : current.strings.failed, 2400);
     });
 
     // SNS 공유는 링크를 넘긴다 (OG 태그 덕분에 미리보기 카드가 표시됨)
@@ -274,7 +256,6 @@
     document.getElementById('ultrashare-title').textContent = strings.modalTitle || '';
     document.querySelector('#ultrashare-copy-image span').textContent = strings.copyImage || '';
     document.querySelector('#ultrashare-save-image span').textContent = strings.saveImage || '';
-    document.querySelector('#ultrashare-copy-link span').textContent = strings.copyLink || '';
     document.getElementById('ultrashare-modal').classList.add('open');
   }
 
@@ -290,7 +271,7 @@
       //    클립보드에 넣어 카톡 PC에 붙이면 2장이 되므로, 아래 모달(PNG 1장 복사)을 쓴다.
       const touch = (navigator.maxTouchPoints || 0) > 0;
       const jpg = touch ? await canvasToBlob(cv, 'image/jpeg', 0.9) : null;
-      const file = jpg ? new File([jpg], 'ultratarot.jpg', { type: 'image/jpeg' }) : null;
+      const file = jpg ? new File([jpg], fileName(), { type: 'image/jpeg' }) : null;
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], text: `${strings.text || ''} — ${SHARE_URL}` });
         return;
@@ -305,5 +286,5 @@
     }
   }
 
-  root.UltraShare = { SHARE_URL, open, buildCanvas, wrapLines, canvasToBlob, copyText };
+  root.UltraShare = { SHARE_URL, open, buildCanvas, wrapLines, canvasToBlob, fileName };
 })(globalThis);
