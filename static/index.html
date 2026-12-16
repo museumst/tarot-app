@@ -934,7 +934,7 @@
     #no-credit-box .nc-desc { color: var(--text-dim); font-size: .85rem; }
   </style>
 <script src="/static/analytics.js?v=1"></script>
-<script src="/static/share.js?v=4"></script>
+<script src="/static/share.js?v=5"></script>
 </head>
 <body>
 
@@ -2611,6 +2611,7 @@ document.getElementById('share-reading-btn').addEventListener('click', async () 
       body: readingText,
       strings: shareStrings(),
       notify,
+      kakao: currentLang === 'ko',
     });
   } finally {
     btn.disabled = false;

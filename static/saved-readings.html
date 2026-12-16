@@ -88,7 +88,7 @@
     @media (max-width:390px) { #acct-bar select { max-width:94px; } }
   </style>
   <script src="/static/analytics.js?v=1"></script>
-  <script src="/static/share.js?v=4"></script>
+  <script src="/static/share.js?v=5"></script>
 </head>
   <body class="site-shell">
   <header class="topbar site-topbar" id="acct-bar">
@@ -278,7 +278,8 @@ const googleProvider = () => { const p = new GoogleAuthProvider(); p.setCustomPa
               name:readingLang==='ko' ? (card.name_ko || card.name_en || '') : (card.name_en || '')
             })),
             body:record.reading || '',
-            strings
+            strings,
+            kakao:readingLang==='ko'
           });
         } finally { button.disabled=false; }
       });
