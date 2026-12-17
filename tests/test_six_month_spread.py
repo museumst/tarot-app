@@ -41,6 +41,14 @@ class SixMonthSpreadTest(unittest.TestCase):
         self.assertLess(nav.index('mode=choice'), nav.index('mode=six'))
         self.assertLess(nav.index('mode=six'), nav.index('mode=today'))
 
+    def test_client_spread_matches_server(self):
+        # 화면은 서버에 묻지 않고 6장 배치를 직접 만든다: 이름이 같아야 리딩에 6개월 전용 지침이 붙는다
+        from pathlib import Path
+        html = (Path(app.__file__).parent / "static" / "index.html").read_text(encoding="utf-8")
+        self.assertIn(f"const SIX_MONTH_SPREAD_NAME = '{app.SIX_MONTH_SPREAD_NAME}';", html)
+        self.assertIn("const SIX_MONTH_ORDINALS = " + str(app._MONTH_ORDINALS) + ";", html)
+        self.assertIn("label: `${word} 번째 달`", html)
+
 
 class SixMonthEndpointTest(unittest.IsolatedAsyncioTestCase):
     async def test_six_mode_returns_the_six_card_spread_without_choosing(self):
