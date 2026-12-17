@@ -19,7 +19,6 @@ body.site-shell { display: flex; flex-direction: column; min-height: 100dvh; pad
   background: linear-gradient(135deg, #c4a96b, #d9bf8e, #c4a96b);
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
-.page-header h1::before { content: "✨ "; }
 .page-header .divider { width: 200px; height: 1px; margin: 20px auto; background: linear-gradient(90deg, transparent, #c4a96b, transparent); }
 .page-header .sub { color: #7c8090; font-size: 1rem; letter-spacing: 1px; max-width: 640px; margin: 0 auto; word-break: keep-all; }
 @media (max-width: 600px) { .page-header .sub { font-size: .9rem; letter-spacing: .5px; } }

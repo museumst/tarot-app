@@ -208,6 +208,40 @@ def build_choice_spread(language: str, client) -> dict:
         spread["reason"] = d.get("reason") or ""
     return spread
 
+
+# 6개월 운세 메뉴의 6장 스프레드: 지금부터 한 달씩, 여섯 달의 흐름을 카드 1~6번에 놓는다.
+# 자리 제목에 숫자를 쓰지 않는다: 클라이언트(splitReadingSections)는 제목 속 숫자를 카드 번호로 읽는다.
+# 화면 배치는 6장 기본 배치(3×2)를 쓴다. /api/reading 은 같은 name 일 때 이 스프레드 전용 지침을 덧붙인다.
+SIX_MONTH_SPREAD_NAME = "6개월 운세 스프레드"
+_MONTH_ORDINALS = ["첫", "두", "세", "네", "다섯", "여섯"]
+SIX_MONTH_SPREAD_POSITIONS = [
+    {"position": i + 1, "label": f"{word} 번째 달",
+     "meanings": [f"지금부터 {word} 번째 달(약 {i + 1}개월 차)의 흐름과 분위기"]}
+    for i, word in enumerate(_MONTH_ORDINALS)
+]
+
+
+def build_six_month_spread(language: str, client) -> dict:
+    spread = {
+        "name": SIX_MONTH_SPREAD_NAME,
+        "card_count": 6,
+        "positions": [dict(p, meanings=list(p["meanings"])) for p in SIX_MONTH_SPREAD_POSITIONS],
+        "when_to_use": "앞으로 6개월의 흐름을 한 달씩 보고 싶을 때",
+        "how_to_read": "카드 1~6번을 지금부터 한 달씩 순서대로 읽고, 여섯 달 전체의 흐름과 전환점을 함께 본다",
+    }
+    if language == 'ko':
+        spread["name_translated"] = SIX_MONTH_SPREAD_NAME
+        spread["reason"] = "지금부터 한 달에 한 장씩, 앞으로 여섯 달의 흐름을 차례로 살펴보기 위한 배열입니다."
+    else:
+        d = _translate_spread_texts(
+            "6-Month Outlook Spread (6 cards)",
+            "One card for each month from now, to follow how the next six months unfold.",
+            language, client)
+        spread["name_translated"] = d.get("name") or SIX_MONTH_SPREAD_NAME
+        spread["reason"] = d.get("reason") or ""
+    return spread
+
+
 # ── Firebase 로그인 확인 ─────────────────────────────────────────────────────
 # 리딩 API 는 AI 호출 비용이 들기 때문에 로그인한 사용자(Firebase ID 토큰)만 쓸 수 있다.
 # - 구글 등 일반 계정: 통과 (무료 횟수·크레딧 차감은 클라이언트가 Firestore 에 기록한다)
@@ -597,21 +631,21 @@ LOGIN_CTA = {
 
 
 MODE_NAV = {
-    "ko": ("질문하기", "오늘의 타로", "양자택일", "나의 생일수"),
-    "en": ("Ask a Question", "Today's Tarot", "Either or", "Birthday Number"),
-    "ja": ("質問する", "今日のタロット", "二者択一", "誕生数"),
-    "es": ("Hacer una pregunta", "Tarot de hoy", "A o B", "Número de nacimiento"),
-    "fr": ("Poser une question", "Tarot du jour", "A ou B", "Nombre de naissance"),
-    "de": ("Frage stellen", "Tarot des Tages", "A oder B", "Geburtszahl"),
-    "pt": ("Fazer uma pergunta", "Tarot de hoje", "A ou B", "Número de nascimento"),
-    "th": ("ถามคำถาม", "ไพ่ทาโรต์วันนี้", "เลือก A หรือ B", "เลขวันเกิด"),
-    "ru": ("Задать вопрос", "Таро на сегодня", "А или Б", "Число рождения"),
-    "zh": ("提问", "今日塔罗", "二选一", "生日数字"),
-    "it": ("Fai una domanda", "Tarocchi di oggi", "A o B", "Numero di nascita"),
-    "id": ("Ajukan pertanyaan", "Tarot hari ini", "A atau B", "Angka kelahiran"),
-    "vi": ("Đặt câu hỏi", "Tarot hôm nay", "A hay B", "Con số ngày sinh"),
-    "tr": ("Soru sor", "Günün tarotu", "A mı B mi", "Doğum sayısı"),
-    "pl": ("Zadaj pytanie", "Tarot na dziś", "A czy B", "Liczba urodzenia"),
+    "ko": ("질문하기", "오늘의 타로", "양자택일", "나의 생일수", "6개월 운세"),
+    "en": ("Ask a Question", "Today's Tarot", "Either or", "Birthday Number", "6-Month Tarot"),
+    "ja": ("質問する", "今日のタロット", "二者択一", "誕生数", "6か月の運勢"),
+    "es": ("Hacer una pregunta", "Tarot de hoy", "A o B", "Número de nacimiento", "Tarot de 6 meses"),
+    "fr": ("Poser une question", "Tarot du jour", "A ou B", "Nombre de naissance", "Tarot sur 6 mois"),
+    "de": ("Frage stellen", "Tarot des Tages", "A oder B", "Geburtszahl", "6-Monats-Tarot"),
+    "pt": ("Fazer uma pergunta", "Tarot de hoje", "A ou B", "Número de nascimento", "Tarot de 6 meses"),
+    "th": ("ถามคำถาม", "ไพ่ทาโรต์วันนี้", "เลือก A หรือ B", "เลขวันเกิด", "ดวง 6 เดือน"),
+    "ru": ("Задать вопрос", "Таро на сегодня", "А или Б", "Число рождения", "Таро на 6 месяцев"),
+    "zh": ("提问", "今日塔罗", "二选一", "生日数字", "6个月运势"),
+    "it": ("Fai una domanda", "Tarocchi di oggi", "A o B", "Numero di nascita", "Tarocchi dei 6 mesi"),
+    "id": ("Ajukan pertanyaan", "Tarot hari ini", "A atau B", "Angka kelahiran", "Tarot 6 bulan"),
+    "vi": ("Đặt câu hỏi", "Tarot hôm nay", "A hay B", "Con số ngày sinh", "Tarot 6 tháng"),
+    "tr": ("Soru sor", "Günün tarotu", "A mı B mi", "Doğum sayısı", "6 aylık tarot"),
+    "pl": ("Zadaj pytanie", "Tarot na dziś", "A czy B", "Liczba urodzenia", "Tarot na 6 miesięcy"),
 }
 
 
@@ -624,6 +658,7 @@ def render_site_nav(lang: str, active: str = "") -> str:
     mode_links = (
         (f"{home}{sep}mode=reading", modes[0], "reading"),
         (f"{home}{sep}mode=choice", modes[2], "choice"),
+        (f"{home}{sep}mode=six", modes[4], "six"),
         (f"{home}{sep}mode=today", modes[1], "today"),
         (birth_card_path(lang), modes[3], "birth"),
     )
@@ -746,7 +781,7 @@ def _page(lang: str, title: str, desc: str, path: str, body: str, og_image: str,
 <meta name="twitter:image" content="{_e(og_image)}">
 <link rel="icon" href="/static/favicon.png" type="image/png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/site-shell.css?v=16">
+<link rel="stylesheet" href="/static/site-shell.css?v=17">
 <link rel="stylesheet" href="/static/acct-bar.css?v=7">
 <script src="/static/mobile-menu.js?v=4" defer></script>
 <style>
@@ -1287,6 +1322,8 @@ class SpreadSelectRequest(BaseModel):
 async def select_spread(request: SpreadSelectRequest, user: dict = Depends(require_user)):
     if request.mode == 'choice':
         return build_choice_spread(request.language, anthropic.Anthropic())
+    if request.mode == 'six':
+        return build_six_month_spread(request.language, anthropic.Anthropic())
     valid_spreads = load_active_spreads()
 
     # 비교 스프레드를 후보 마지막에 포함(선택 질문의 의미 기반 폴백)
@@ -1464,6 +1501,24 @@ Structure: use ONLY these sections, in this order, with angle-bracket headings a
 1) Begin directly with the section for card 1. Do not write any introduction, summary or verdict before it, and never repeat a paragraph.
 2) One section per card in the order 1 to 5, using the required heading format. Keep each section to at most 4 sentences: what the card shows for that stage, one concrete upside and one concrete risk where they apply. Do not lecture about card symbolism, and do not add a separate section about the connections between cards.
 3) LAST, a section <최종 판단> (Korean) / <Final Judgment> that: (a) states the overall reading in one sentence in the soft tone above (which scenario looks more favorable, or that the cards show no meaningful difference), (b) gives two or three concrete reasons, each tied to a specific card, comparing the near future and the outcome of A and B, (c) if the margin is slim or there is no difference, gives one concrete tie-breaker question the client can ask themselves, (d) ends with ONE short sentence saying this is guidance for reflection and the final decision is the client's."""
+        # 6개월 운세: 카드 1~6번이 한 달씩이다. 마무리 구성은 일반 스프레드와 같게 둔다.
+        elif request.spread_name == SIX_MONTH_SPREAD_NAME:
+            system_prompt += """
+
+IMPORTANT - This is a SIX-MONTH OUTLOOK reading with a fixed 6-card layout. Card 1 is the first month from today (roughly the next 30 days), card 2 the second month, and so on up to card 6, the sixth month. Read the six cards as one timeline.
+- If the question names a focus (for example love, career, money), read every month through that focus. If it asks for the general outlook, cover the areas the cards actually point to (work, relationships, money, wellbeing) without forcing every area into every month.
+- Refer to each month only by its supplied fixed label. Do not name calendar months or dates.
+- Present each month as a tendency of what is likely to unfold, never as fixed fate or a certainty. Avoid absolute words such as definitely, certainly, must (in Korean: 반드시, 틀림없이, 확실히).
+- Keep each month's section to at most 4 sentences: the main energy of that month, one opportunity, one thing to watch out for. Do not lecture about card symbolism.
+- In the connections section, describe how the six months flow as a whole: the turning points, which months look smoother or harder, and how earlier months lead into later ones.
+
+Structure: use ONLY these sections, in this order, with angle-bracket headings and NO other sections:
+1) Begin directly with the section for card 1. Do not write an introduction or summary before it, and never repeat a paragraph.
+2) One section per card in card order, using the required heading format.
+3) <카드들의 연결과 흐름> (Korean) / <Connections and Flow> : the six-month flow described above.
+4) <종합 메시지> (Korean) / <Overall Message> : the single main message of the next six months, answering the client's question.
+5) <구체적인 조언> (Korean) / <Practical Advice> : concrete, realistic steps for the coming months, as a numbered list (1), 2), 3)).
+Use exactly these three closing headings, in the response language (in Korean copy them exactly)."""
         # 선택 질문이거나 비교 스프레드가 선택된 경우 비교/종합판단 지시를 추가
         elif is_binary_question(request.question) or "비교 스프레드" in (request.spread_name or ""):
             system_prompt += """

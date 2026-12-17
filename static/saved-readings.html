@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/site-shell.css?v=16">
+  <link rel="stylesheet" href="/static/site-shell.css?v=17">
   <link rel="stylesheet" href="/static/acct-bar.css?v=7">
 <script src="/static/mobile-menu.js?v=4" defer></script>
   <style>
@@ -96,6 +96,7 @@
       <a class="site-brand" id="brand" href="/">✨ 울트라타로</a>
       <a class="site-mode" id="mode-reading" href="/?mode=reading"></a>
       <a class="site-mode" id="mode-choice" href="/?mode=choice"></a>
+      <a class="site-mode" id="mode-six" href="/?mode=six"></a>
       <a class="site-mode" id="mode-today" href="/?mode=today"></a>
       <a class="site-mode" id="mode-birth" href="/birth-card"></a>
       <a href="/cards" id="nav-cards"></a>
@@ -193,14 +194,14 @@ const googleProvider = () => { const p = new GoogleAuthProvider(); p.setCustomPa
       pl:['O aplikacji','Czym jest Tarot?','Przewodnik po kartach','Zapisane rozkłady']
     };
     const MODES = {
-      ko:['질문하기','오늘의 타로','양자택일','나의 생일수'], en:['Ask a Question',"Today's Tarot",'Either or','Birthday Number'],
-      ja:['質問する','今日のタロット','二者択一','誕生数'], es:['Hacer una pregunta','Tarot de hoy','A o B','Número de nacimiento'],
-      fr:['Poser une question','Tarot du jour','A ou B','Nombre de naissance'], de:['Frage stellen','Tarot des Tages','A oder B','Geburtszahl'],
-      pt:['Fazer uma pergunta','Tarot de hoje','A ou B','Número de nascimento'], th:['ถามคำถาม','ไพ่ทาโรต์วันนี้','เลือก A หรือ B','เลขวันเกิด'],
-      ru:['Задать вопрос','Таро на сегодня','А или Б','Число рождения'], zh:['提问','今日塔罗','二选一','生日数字'],
-      it:['Fai una domanda','Tarocchi di oggi','A o B','Numero di nascita'], id:['Ajukan pertanyaan','Tarot hari ini','A atau B','Angka kelahiran'],
-      vi:['Đặt câu hỏi','Tarot hôm nay','A hay B','Con số ngày sinh'], tr:['Soru sor','Günün tarotu','A mı B mi','Doğum sayısı'],
-      pl:['Zadaj pytanie','Tarot na dziś','A czy B','Liczba urodzenia']
+      ko:['질문하기','오늘의 타로','양자택일','나의 생일수','6개월 운세'], en:['Ask a Question',"Today's Tarot",'Either or','Birthday Number','6-Month Tarot'],
+      ja:['質問する','今日のタロット','二者択一','誕生数','6か月の運勢'], es:['Hacer una pregunta','Tarot de hoy','A o B','Número de nacimiento','Tarot de 6 meses'],
+      fr:['Poser une question','Tarot du jour','A ou B','Nombre de naissance','Tarot sur 6 mois'], de:['Frage stellen','Tarot des Tages','A oder B','Geburtszahl','6-Monats-Tarot'],
+      pt:['Fazer uma pergunta','Tarot de hoje','A ou B','Número de nascimento','Tarot de 6 meses'], th:['ถามคำถาม','ไพ่ทาโรต์วันนี้','เลือก A หรือ B','เลขวันเกิด','ดวง 6 เดือน'],
+      ru:['Задать вопрос','Таро на сегодня','А или Б','Число рождения','Таро на 6 месяцев'], zh:['提问','今日塔罗','二选一','生日数字','6个月运势'],
+      it:['Fai una domanda','Tarocchi di oggi','A o B','Numero di nascita','Tarocchi dei 6 mesi'], id:['Ajukan pertanyaan','Tarot hari ini','A atau B','Angka kelahiran','Tarot 6 bulan'],
+      vi:['Đặt câu hỏi','Tarot hôm nay','A hay B','Con số ngày sinh','Tarot 6 tháng'], tr:['Soru sor','Günün tarotu','A mı B mi','Doğum sayısı','6 aylık tarot'],
+      pl:['Zadaj pytanie','Tarot na dziś','A czy B','Liczba urodzenia','Tarot na 6 miesięcy']
     };
     const LANGS = [['ko','한국어'],['en','English'],['ja','日本語'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['th','ไทย'],['ru','Русский'],['zh','中文'],['it','Italiano'],['id','Bahasa Indonesia'],['vi','Tiếng Việt'],['tr','Türkçe'],['pl','Polski']];
     let lang = new URLSearchParams(location.search).get('lang') || localStorage.getItem('tarot-lang') || (navigator.language || 'en').slice(0,2).toLowerCase();
@@ -216,8 +217,8 @@ const googleProvider = () => { const p = new GoogleAuthProvider(); p.setCustomPa
     const home=lang==='ko'?'/' : `/?lang=${lang}`;
     document.getElementById('brand').href=home;
     const modeLabels=MODES[lang] || MODES.en, modeSep=home.includes('?')?'&':'?';
-    // 세 번째 값은 MODES 문구의 위치(0 질문하기, 1 오늘의 타로, 2 양자택일, 3 나의 생일수). 메뉴 순서와는 별개다.
-    [['mode-reading',`${home}${modeSep}mode=reading`,0],['mode-choice',`${home}${modeSep}mode=choice`,2],['mode-today',`${home}${modeSep}mode=today`,1],['mode-birth',lang==='ko'?'/birth-card':`/birth-card?lang=${lang}`,3]].forEach(([id,href,i])=>{const a=document.getElementById(id); a.textContent=modeLabels[i]; a.href=href;});
+    // 세 번째 값은 MODES 문구의 위치(0 질문하기, 1 오늘의 타로, 2 양자택일, 3 나의 생일수, 4 6개월 운세). 메뉴 순서와는 별개다.
+    [['mode-reading',`${home}${modeSep}mode=reading`,0],['mode-choice',`${home}${modeSep}mode=choice`,2],['mode-six',`${home}${modeSep}mode=six`,4],['mode-today',`${home}${modeSep}mode=today`,1],['mode-birth',lang==='ko'?'/birth-card':`/birth-card?lang=${lang}`,3]].forEach(([id,href,i])=>{const a=document.getElementById(id); a.textContent=modeLabels[i]; a.href=href;});
     document.getElementById('nav-about').href=`${home}${home.includes('?')?'&':'?'}open=about`;
     document.getElementById('nav-tarot').href=`${home}${home.includes('?')?'&':'?'}open=tarot`;
     document.getElementById('nav-cards').href=lang==='ko'?'/cards':`/${lang}/cards`;

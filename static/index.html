@@ -32,7 +32,7 @@
 
   <link rel="icon" href="/static/favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="/static/favicon.png" />
-  <link rel="stylesheet" href="/static/site-shell.css?v=16" />
+  <link rel="stylesheet" href="/static/site-shell.css?v=17" />
   <script src="/static/mobile-menu.js?v=4" defer></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -944,6 +944,7 @@
       <a class="site-brand" id="nav-logo" href="/">✨ 울트라타로</a>
       <a class="site-mode" data-reading-mode="reading" href="/?mode=reading" aria-current="page">질문하기</a>
       <a class="site-mode" data-reading-mode="choice" href="/?mode=choice">양자택일</a>
+      <a class="site-mode" data-reading-mode="six" href="/?mode=six">6개월 운세</a>
       <a class="site-mode" data-reading-mode="today" href="/?mode=today">오늘의 타로</a>
       <a class="site-mode" data-reading-mode="birthday" href="/birth-card">나의 생일수</a>
       <a id="nav-label-cards" href="/cards">타로카드 도감</a>
@@ -968,7 +969,7 @@
   </div>
 <div class="container">
   <header style="position:relative">
-    <h1 id="hdr-title">✨ 질문하기</h1>
+    <h1 id="hdr-title">질문하기</h1>
     <div class="divider"></div>
     <p id="hdr-sub">당신의 운명을 읽어드립니다</p>
   </header>
@@ -979,7 +980,7 @@
 
     <!-- 질문 입력 -->
     <div id="question-area">
-      <textarea id="question-input" placeholder="오늘의 고민을 적어주세요...&#10;예: 새로운 직장으로 이직해야 할까요? / 이 관계가 나에게 좋은 건가요?"></textarea>
+      <textarea id="question-input" placeholder="고민을 자유롭게 적어주세요&#10;예: 새로운 직장으로 이직해야 할까요? / 이 관계가 나에게 좋은 건가요?"></textarea>
       <p id="question-hint" role="status" aria-live="polite" style="color:var(--gold-light);font-size:.8rem;margin-top:8px;min-height:1.3em"></p>
       <div class="mt-16">
         <button class="btn" id="step1-next">카드선택 →</button>
@@ -1227,7 +1228,7 @@ const TRANSLATIONS = {
   ko: {
     title:'✨ 타로 리딩', subtitle:'당신의 운명을 읽어드립니다',
     s1_title:'질문을 입력하세요',
-    q_placeholder:'오늘의 고민을 적어주세요...\n예: 새로운 직장으로 이직해야 할까요? / 이 관계가 나에게 좋은 건가요?',
+    q_placeholder:'고민을 자유롭게 적어주세요\n예: 새로운 직장으로 이직해야 할까요? / 이 관계가 나에게 좋은 건가요?',
     q_hint:'질문을 입력해주세요.',
     btn_select:'카드선택 →', analyzing:'질문을 분석하여 최적의 스프레드를 선택하고 있습니다...',
     btn_reselect:'← 질문 다시 쓰기', btn_go_draw:'카드 뽑기 →',
@@ -1675,21 +1676,21 @@ function t(key, ...args) {
 }
 
 const MODE_COPY = {
-  ko: ['질문하기', '오늘의 타로', '양자택일', '나의 생일수', '오늘의 타로카드를 한 장 고르세요', '선택지 A', '선택지 B', '두 선택지를 모두 입력하세요', '준비 중'],
-  en: ['Ask a Question', "Today's Tarot", 'Either or', 'Birthday Number', 'Choose one tarot card for today', 'Option A', 'Option B', 'Enter both options', 'Coming soon'],
-  ja: ['質問する', '今日のタロット', '二者択一', '誕生数', '今日のタロットカードを1枚選んでください', '選択肢 A', '選択肢 B', '両方の選択肢を入力してください', '準備中'],
-  es: ['Hacer una pregunta', 'Tarot de hoy', 'A o B', 'Número de nacimiento', 'Elige una carta de tarot para hoy', 'Opción A', 'Opción B', 'Escribe ambas opciones', 'Próximamente'],
-  fr: ['Poser une question', "Tarot du jour", 'A ou B', 'Nombre de naissance', "Choisissez une carte de tarot pour aujourd'hui", 'Option A', 'Option B', 'Saisissez les deux options', 'Bientôt disponible'],
-  de: ['Frage stellen', 'Tarot des Tages', 'A oder B', 'Geburtszahl', 'Wähle eine Tarotkarte für heute', 'Option A', 'Option B', 'Gib beide Optionen ein', 'Demnächst'],
-  pt: ['Fazer uma pergunta', 'Tarot de hoje', 'A ou B', 'Número de nascimento', 'Escolha uma carta de tarot para hoje', 'Opção A', 'Opção B', 'Preencha as duas opções', 'Em breve'],
-  th: ['ถามคำถาม', 'ไพ่ทาโรต์วันนี้', 'เลือก A หรือ B', 'เลขวันเกิด', 'เลือกไพ่ทาโรต์หนึ่งใบสำหรับวันนี้', 'ตัวเลือก A', 'ตัวเลือก B', 'กรอกทั้งสองตัวเลือก', 'เร็ว ๆ นี้'],
-  ru: ['Задать вопрос', 'Таро на сегодня', 'А или Б', 'Число рождения', 'Выберите одну карту Таро на сегодня', 'Вариант А', 'Вариант Б', 'Введите оба варианта', 'Скоро'],
-  zh: ['提问', '今日塔罗', '二选一', '生日数字', '请选择一张今日塔罗牌', '选项 A', '选项 B', '请填写两个选项', '即将推出'],
-  it: ['Fai una domanda', 'Tarocchi di oggi', 'A o B', 'Numero di nascita', 'Scegli una carta dei tarocchi per oggi', 'Opzione A', 'Opzione B', 'Inserisci entrambe le opzioni', 'Prossimamente'],
-  id: ['Ajukan pertanyaan', 'Tarot hari ini', 'A atau B', 'Angka kelahiran', 'Pilih satu kartu tarot untuk hari ini', 'Pilihan A', 'Pilihan B', 'Isi kedua pilihan', 'Segera hadir'],
-  vi: ['Đặt câu hỏi', 'Tarot hôm nay', 'A hay B', 'Con số ngày sinh', 'Chọn một lá bài tarot cho hôm nay', 'Lựa chọn A', 'Lựa chọn B', 'Nhập cả hai lựa chọn', 'Sắp ra mắt'],
-  tr: ['Soru sor', 'Günün tarotu', 'A mı B mi', 'Doğum sayısı', 'Bugün için bir tarot kartı seçin', 'Seçenek A', 'Seçenek B', 'İki seçeneği de girin', 'Yakında'],
-  pl: ['Zadaj pytanie', 'Tarot na dziś', 'A czy B', 'Liczba urodzenia', 'Wybierz jedną kartę tarota na dziś', 'Opcja A', 'Opcja B', 'Wpisz obie opcje', 'Wkrótce']
+  ko: ['질문하기', '오늘의 타로', '양자택일', '나의 생일수', '오늘의 타로카드를 한 장 고르세요', '선택지 A', '선택지 B', '두 선택지를 모두 입력하세요', '준비 중', '6개월 운세', '특히 궁금한 분야가 있나요?', '비워 두면 앞으로 6개월의 전반적인 흐름을 봅니다\n예: 연애 / 이직과 커리어 / 돈의 흐름', '앞으로 6개월의 전반적인 운세'],
+  en: ['Ask a Question', "Today's Tarot", 'Either or', 'Birthday Number', 'Choose one tarot card for today', 'Option A', 'Option B', 'Enter both options', 'Coming soon', '6-Month Tarot', 'Anything in particular you want to know?', 'Leave it blank for a general look at the next six months\ne.g. love / career change / money', 'My general outlook for the next six months'],
+  ja: ['質問する', '今日のタロット', '二者択一', '誕生数', '今日のタロットカードを1枚選んでください', '選択肢 A', '選択肢 B', '両方の選択肢を入力してください', '準備中', '6か月の運勢', '特に知りたい分野はありますか？', '空欄のままなら、これから6か月の全体的な流れを占います\n例：恋愛／転職・仕事／お金の流れ', 'これから6か月の全体的な運勢'],
+  es: ['Hacer una pregunta', 'Tarot de hoy', 'A o B', 'Número de nacimiento', 'Elige una carta de tarot para hoy', 'Opción A', 'Opción B', 'Escribe ambas opciones', 'Próximamente', 'Tarot de 6 meses', '¿Hay algo en particular que quieras saber?', 'Déjalo en blanco para ver el panorama general de los próximos seis meses\nej.: amor / cambio de trabajo / dinero', 'Mi panorama general para los próximos seis meses'],
+  fr: ['Poser une question', "Tarot du jour", 'A ou B', 'Nombre de naissance', "Choisissez une carte de tarot pour aujourd'hui", 'Option A', 'Option B', 'Saisissez les deux options', 'Bientôt disponible', 'Tarot sur 6 mois', 'Un domaine en particulier vous intéresse ?', 'Laissez vide pour une vue d\'ensemble des six prochains mois\nex. : amour / changement de travail / argent', 'Ma tendance générale pour les six prochains mois'],
+  de: ['Frage stellen', 'Tarot des Tages', 'A oder B', 'Geburtszahl', 'Wähle eine Tarotkarte für heute', 'Option A', 'Option B', 'Gib beide Optionen ein', 'Demnächst', '6-Monats-Tarot', 'Gibt es etwas Bestimmtes, das du wissen möchtest?', 'Leer lassen für einen allgemeinen Blick auf die nächsten sechs Monate\nz. B. Liebe / Jobwechsel / Geld', 'Mein allgemeiner Ausblick für die nächsten sechs Monate'],
+  pt: ['Fazer uma pergunta', 'Tarot de hoje', 'A ou B', 'Número de nascimento', 'Escolha uma carta de tarot para hoje', 'Opção A', 'Opção B', 'Preencha as duas opções', 'Em breve', 'Tarot de 6 meses', 'Há algo em especial que você queira saber?', 'Deixe em branco para ver o panorama geral dos próximos seis meses\nex.: amor / mudança de emprego / dinheiro', 'Meu panorama geral para os próximos seis meses'],
+  th: ['ถามคำถาม', 'ไพ่ทาโรต์วันนี้', 'เลือก A หรือ B', 'เลขวันเกิด', 'เลือกไพ่ทาโรต์หนึ่งใบสำหรับวันนี้', 'ตัวเลือก A', 'ตัวเลือก B', 'กรอกทั้งสองตัวเลือก', 'เร็ว ๆ นี้', 'ดวง 6 เดือน', 'มีเรื่องไหนที่อยากรู้เป็นพิเศษไหม?', 'เว้นว่างไว้เพื่อดูภาพรวมของ 6 เดือนข้างหน้า\nเช่น ความรัก / การเปลี่ยนงาน / การเงิน', 'ภาพรวมดวงของฉันใน 6 เดือนข้างหน้า'],
+  ru: ['Задать вопрос', 'Таро на сегодня', 'А или Б', 'Число рождения', 'Выберите одну карту Таро на сегодня', 'Вариант А', 'Вариант Б', 'Введите оба варианта', 'Скоро', 'Таро на 6 месяцев', 'Есть ли что-то, что вас особенно волнует?', 'Оставьте пустым, чтобы увидеть общий прогноз на ближайшие шесть месяцев\nнапр.: любовь / смена работы / деньги', 'Мой общий прогноз на ближайшие шесть месяцев'],
+  zh: ['提问', '今日塔罗', '二选一', '生日数字', '请选择一张今日塔罗牌', '选项 A', '选项 B', '请填写两个选项', '即将推出', '6个月运势', '有特别想了解的方面吗？', '留空则查看未来6个月的整体走势\n例：感情 / 跳槽与事业 / 财运', '我未来6个月的整体运势'],
+  it: ['Fai una domanda', 'Tarocchi di oggi', 'A o B', 'Numero di nascita', 'Scegli una carta dei tarocchi per oggi', 'Opzione A', 'Opzione B', 'Inserisci entrambe le opzioni', 'Prossimamente', 'Tarocchi dei 6 mesi', 'C\'è qualcosa in particolare che vuoi sapere?', 'Lascia vuoto per uno sguardo generale ai prossimi sei mesi\nes.: amore / cambio di lavoro / denaro', 'Il mio andamento generale per i prossimi sei mesi'],
+  id: ['Ajukan pertanyaan', 'Tarot hari ini', 'A atau B', 'Angka kelahiran', 'Pilih satu kartu tarot untuk hari ini', 'Pilihan A', 'Pilihan B', 'Isi kedua pilihan', 'Segera hadir', 'Tarot 6 bulan', 'Ada hal khusus yang ingin kamu ketahui?', 'Biarkan kosong untuk melihat gambaran umum enam bulan ke depan\nmis.: cinta / pindah kerja / keuangan', 'Gambaran umum saya untuk enam bulan ke depan'],
+  vi: ['Đặt câu hỏi', 'Tarot hôm nay', 'A hay B', 'Con số ngày sinh', 'Chọn một lá bài tarot cho hôm nay', 'Lựa chọn A', 'Lựa chọn B', 'Nhập cả hai lựa chọn', 'Sắp ra mắt', 'Tarot 6 tháng', 'Bạn có điều gì đặc biệt muốn biết không?', 'Để trống để xem tổng quan sáu tháng tới\nvd: tình yêu / chuyển việc / tiền bạc', 'Vận thế tổng quan của tôi trong sáu tháng tới'],
+  tr: ['Soru sor', 'Günün tarotu', 'A mı B mi', 'Doğum sayısı', 'Bugün için bir tarot kartı seçin', 'Seçenek A', 'Seçenek B', 'İki seçeneği de girin', 'Yakında', '6 aylık tarot', 'Özellikle merak ettiğin bir konu var mı?', 'Önümüzdeki altı ayın genel akışı için boş bırak\nör. aşk / iş değişikliği / para', 'Önümüzdeki altı ay için genel gidişatım'],
+  pl: ['Zadaj pytanie', 'Tarot na dziś', 'A czy B', 'Liczba urodzenia', 'Wybierz jedną kartę tarota na dziś', 'Opcja A', 'Opcja B', 'Wpisz obie opcje', 'Wkrótce', 'Tarot na 6 miesięcy', 'Czy jest coś, co szczególnie chcesz wiedzieć?', 'Zostaw puste, aby zobaczyć ogólny obraz najbliższych sześciu miesięcy\nnp. miłość / zmiana pracy / pieniądze', 'Mój ogólny obraz najbliższych sześciu miesięcy']
 };
 function modeText(index) { return (MODE_COPY[currentLang] || MODE_COPY.en)[index]; }
 
@@ -1698,7 +1699,7 @@ function cardsHref() { return currentLang === 'ko' ? '/cards' : '/' + currentLan
 
 // 상단 큰 제목: 현재 선택한 모드 이름(질문하기 / 오늘의 타로 / 양자택일)을 보여 준다
 function headerTitle() {
-  return '✨ ' + modeText({ reading: 0, today: 1, choice: 2 }[readingMode] ?? 0);
+  return modeText({ reading: 0, today: 1, choice: 2, six: 9 }[readingMode] ?? 0);
 }
 
 function applyLang() {
@@ -1706,8 +1707,7 @@ function applyLang() {
 
   el('hdr-title').textContent = headerTitle();
   el('hdr-sub').textContent   = t('subtitle');
-  el('s1-title').textContent  = readingMode === 'choice' ? modeText(2) : t('s1_title');
-  el('question-input').placeholder = t('q_placeholder');
+  applyModeInputText();
   el('question-hint').textContent  = '';
   el('step1-next').textContent     = t('btn_select');
   el('analyzing-text').textContent = t('analyzing');
@@ -1716,7 +1716,7 @@ function applyLang() {
   el('s2-title').textContent       = t('s2_title');
   el('draw-instr-text').textContent = readingMode === 'today' ? modeText(4) : t('draw_instr');
   // 메뉴 순서와 상관없이 모드 키로 이름을 붙인다 (modeText 의 0·1·2·3 = 질문하기·오늘의 타로·양자택일·나의 생일수)
-  const MODE_TEXT_INDEX = { reading: 0, today: 1, choice: 2, birthday: 3 };
+  const MODE_TEXT_INDEX = { reading: 0, today: 1, choice: 2, birthday: 3, six: 9 };
   document.querySelectorAll('[data-reading-mode]').forEach(button => {
     const index = MODE_TEXT_INDEX[button.dataset.readingMode] ?? 0;
     button.textContent = modeText(index);
@@ -1799,7 +1799,17 @@ let spreadRequest = null;
 let activeQuestion = '';      // 리딩을 시작할 때 고정한 질문(저장·공유에 그대로 사용)
 let activeChoices = null;     // 양자택일이면 { a, b }
 
+// 입력 칸 제목과 안내 문구: 6개월 운세는 '특히 궁금한 분야'를 받고, 비워 두면 전반적인 운세를 본다
+function applyModeInputText() {
+  document.getElementById('s1-title').textContent = readingMode === 'choice' ? modeText(2)
+    : readingMode === 'six' ? modeText(10) : t('s1_title');
+  document.getElementById('question-input').placeholder = readingMode === 'six' ? modeText(11) : t('q_placeholder');
+}
+
 function readingQuestion() {
+  if (readingMode === 'six') {
+    return document.getElementById('question-input').value.trim() || modeText(12);
+  }
   if (readingMode === 'choice') {
     const a = document.getElementById('choice-a').value.trim();
     const b = document.getElementById('choice-b').value.trim();
@@ -1850,7 +1860,7 @@ document.querySelectorAll('[data-reading-mode]:not(:disabled)').forEach(button =
       if (tab === button) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
     });
     document.getElementById('hdr-title').textContent = headerTitle();
-    document.getElementById('s1-title').textContent = mode === 'choice' ? modeText(2) : t('s1_title');
+    applyModeInputText();
     document.getElementById('draw-instr-text').textContent = mode === 'today' ? modeText(4) : t('draw_instr');
     document.getElementById('choice-area').classList.toggle('hidden', mode !== 'choice');
     document.getElementById('question-area').classList.toggle('hidden', mode === 'choice');
@@ -1916,7 +1926,7 @@ function restorePendingInput() {
     if (!raw) return;
     sessionStorage.removeItem('tarot-pending');
     const p = JSON.parse(raw);
-    if (p.mode === 'choice' || p.mode === 'reading') {
+    if (p.mode === 'choice' || p.mode === 'reading' || p.mode === 'six') {
       document.querySelector(`[data-reading-mode="${p.mode}"]`)?.click();
     }
     if (p.q && !document.getElementById('question-input').value) document.getElementById('question-input').value = p.q;
