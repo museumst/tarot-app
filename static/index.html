@@ -2089,6 +2089,13 @@ function currentLayout() {
   return WIDE_LAYOUTS[selectedSpread?.layout] || SPREAD_LAYOUTS[cardCount];
 }
 
+// 요소 안쪽(padding 제외) 폭. clientWidth 는 padding 을 포함하므로 그대로 쓰면 카드가 넘친다.
+function contentWidth(el) {
+  if (!el) return 0;
+  const cs = getComputedStyle(el);
+  return el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+}
+
 // 배치 레이아웃과 카드 크기를 계산한다. 뽑기 화면과 리딩 결과 화면이 같은 배치를 쓰도록 공용으로 둔다.
 // 가로 칸 수가 많은 배치(4·8장, 양자택일·호스슈 5칸)는 좁은 화면에서 카드 크기를 줄여 폭에 맞춘다.
 function layoutMetrics(layout, avail) {
@@ -2117,7 +2124,7 @@ function initDrawnRow() {
   row.style.removeProperty('--card-w');
   row.style.removeProperty('--card-h');
   const layout = currentLayout();
-  const m = layoutMetrics(layout, row.parentElement?.clientWidth || 0);
+  const m = layoutMetrics(layout, contentWidth(row.parentElement));
   if (m.compact) {
     row.style.setProperty('--card-w', `${m.cardW}px`);
     row.style.setProperty('--card-h', `${m.cardH}px`);
@@ -2374,7 +2381,7 @@ function renderReadingCards() {
   const useLayout = Array.isArray(layout) && layout.length === drawnCards.length;
   let unitX = 0, unitY = 0;
   if (useLayout) {
-    const m = layoutMetrics(layout, container.parentElement?.clientWidth || 0);
+    const m = layoutMetrics(layout, contentWidth(container.parentElement));
     if (m.compact) {
       container.style.setProperty('--card-w', `${m.cardW}px`);
       container.style.setProperty('--card-h', `${m.cardH}px`);
