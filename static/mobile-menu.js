@@ -80,6 +80,19 @@
     if (!mq.matches) open(false);
   }
 
+  // 핵심 메뉴는 글자 길이만큼 폭을 잡아 메뉴 사이 간격을 고르게 한다(site-shell.css).
+  // 글자가 긴 언어라 한 줄에 다 안 들어가면 modes-tight 로 바꿔 똑같은 폭으로 나누고 칸 안에서 줄바꿈한다.
+  function fitModes() {
+    var modes = bar.querySelectorAll('.site-primary-nav .site-mode');
+    if (!modes.length) return;
+    bar.classList.remove('modes-tight');
+    if (!mq.matches) return;
+    var top = modes[0].offsetTop;
+    for (var i = 1; i < modes.length; i++) {
+      if (modes[i].offsetTop !== top) { bar.classList.add('modes-tight'); return; }
+    }
+  }
+
   function init() {
     if (!find() || bar.querySelector('.mm-toggle')) return;
     if (lang) { langHome = document.createComment('mm-lang'); lang.parentNode.insertBefore(langHome, lang); }
@@ -109,6 +122,13 @@
     (mq.addEventListener ? mq.addEventListener('change', placeLang) : mq.addListener(placeLang));
     window.addEventListener('resize', placeLang);   // 기기를 가로로 돌리는 경우 등, change 이벤트가 오지 않아도 제자리를 찾는다
     placeLang();
+
+    window.addEventListener('resize', fitModes);
+    (mq.addEventListener ? mq.addEventListener('change', fitModes) : mq.addListener(fitModes));
+    // 언어를 바꾸면 메뉴 글자가 바뀌므로 다시 잰다
+    new MutationObserver(fitModes).observe(bar.querySelector('.site-primary-nav') || bar, { childList: true, characterData: true, subtree: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitModes);
+    fitModes();
   }
 
   // 서버 페이지 중에는 상단바를 스크립트가 늦게 만드는 곳도 있어서, 나타날 때까지 잠깐 기다린다
