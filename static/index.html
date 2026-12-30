@@ -1123,15 +1123,15 @@
     <div class="charge-options">
       <div class="charge-opt" data-krw="3000" onclick="onChargeOptClick(3000)">
         <span class="opt-amount" id="opt-amt-1">3,000원</span>
-        <span class="opt-credits" id="charge-opt-1">15회 이용</span>
+        <span class="opt-credits" id="charge-opt-1">9회 이용</span>
       </div>
       <div class="charge-opt" data-krw="5000" onclick="onChargeOptClick(5000)">
         <span class="opt-amount" id="opt-amt-2">5,000원</span>
-        <span class="opt-credits" id="charge-opt-2">28회 이용</span>
+        <span class="opt-credits" id="charge-opt-2">17회 이용</span>
       </div>
       <div class="charge-opt" data-krw="10000" onclick="onChargeOptClick(10000)">
         <span class="opt-amount" id="opt-amt-3">10,000원</span>
-        <span class="opt-credits" id="charge-opt-3">60회 이용</span>
+        <span class="opt-credits" id="charge-opt-3">36회 이용</span>
       </div>
     </div>
     <!-- PayPal 스마트 결제 버튼 (해외 결제) -->
@@ -2748,7 +2748,7 @@ const PORTONE_CHANNEL_KEY    = 'channel-key-ea86fb8b-0d7c-4cb0-8050-f40df63a4980
 const PORTONE_KAKAO_KEY      = 'channel-key-238894dd-87b5-4fbe-b292-f4dd0ac073c0'; // 카카오페이 실연동 (CID CA86433044)
 // 페이팔 실연동 (paypal_v2 / SPB). 샌드박스 테스트키는 channel-key-46fd9e40-55b1-4e8d-bfb1-7aa990108d22
 const PORTONE_PAYPAL_KEY     = 'channel-key-f492c3d9-a3c6-4765-ab40-10b8d11c309e';
-const CREDIT_TABLE_JS        = {3000: 15, 5000: 28, 10000: 60};
+const CREDIT_TABLE_JS        = {3000: 9, 5000: 17, 10000: 36};
 // PayPal은 USD만 가능. 금액은 최소단위(센트) 기준: $2.99 -> 299
 const KRW_TO_USD_CENTS       = {3000: 299, 5000: 499, 10000: 999};
 const USD_LABEL              = {299: '$2.99', 499: '$4.99', 999: '$9.99'};
@@ -3799,9 +3799,9 @@ function updateChargeLangUI() {
   s('tab-card',           t.charge_tab_card);
   s('tab-kakao',          t.charge_tab_kakao);
   s('charge-phone-label', t.charge_phone_label);
-  s('charge-opt-1', t.charge_opt(15));
-  s('charge-opt-2', t.charge_opt(28));
-  s('charge-opt-3', t.charge_opt(60));
+  s('charge-opt-1', t.charge_opt(9));
+  s('charge-opt-2', t.charge_opt(17));
+  s('charge-opt-3', t.charge_opt(36));
   s('charge-expiry-notice', chargeCopy.expiry);
   s('paypal-hint', chargeCopy.paypalHint);
   s('phone-err-msg', chargeCopy.phoneError);

@@ -173,8 +173,8 @@ class VerifyPaymentEndpointTest(unittest.IsolatedAsyncioTestCase):
     async def test_grants_credits_for_the_logged_in_owner(self):
         db, store = make_store()
         result = await self.call(self.portone_response(), store=store)
-        self.assertEqual((result["credits"], result["balance"]), (15, 15))
-        self.assertEqual(db.docs[("users", "u1xxxxxxxxxxxxxxxx")]["credits"], 15)
+        self.assertEqual((result["credits"], result["balance"]), (9, 9))
+        self.assertEqual(db.docs[("users", "u1xxxxxxxxxxxxxxxx")]["credits"], 9)
 
     async def test_someone_elses_payment_is_rejected(self):
         with self.assertRaises(HTTPException) as caught:
@@ -183,7 +183,7 @@ class VerifyPaymentEndpointTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_missing_payer_email_falls_back_to_payment_id_prefix(self):
         ok = await self.call(self.portone_response(email=""))
-        self.assertEqual(ok["credits"], 15)
+        self.assertEqual(ok["credits"], 9)
         other = app.PaymentVerifyRequest(payment_id="t_someoneelse000_1", amount=3000)
         with self.assertRaises(HTTPException):
             await self.call(self.portone_response(email=""), request=other)
@@ -201,7 +201,7 @@ class VerifyPaymentEndpointTest(unittest.IsolatedAsyncioTestCase):
         await self.call(self.portone_response(), store=store)
         again = await self.call(self.portone_response(), store=store)
         self.assertTrue(again["already"])
-        self.assertEqual(db.docs[("users", "u1xxxxxxxxxxxxxxxx")]["credits"], 15)
+        self.assertEqual(db.docs[("users", "u1xxxxxxxxxxxxxxxx")]["credits"], 9)
 
 
 class ReadingEndpointChargeTest(unittest.IsolatedAsyncioTestCase):

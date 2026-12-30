@@ -1190,8 +1190,8 @@ async def verify_payment(request: PaymentVerifyRequest, user: dict = Depends(req
         currency = currency[len("CURRENCY_"):]
 
     # 통화별 상품표 (USD는 최소 단위=센트 기준: $2.99 -> 299)
-    CREDIT_TABLE_KRW = {3000: 15, 5000: 28, 10000: 60}
-    CREDIT_TABLE_USD = {299: 15, 499: 28, 999: 60}
+    CREDIT_TABLE_KRW = {3000: 9, 5000: 17, 10000: 36}
+    CREDIT_TABLE_USD = {299: 9, 499: 17, 999: 36}
 
     if currency == "USD":
         credits = CREDIT_TABLE_USD.get(paid)
