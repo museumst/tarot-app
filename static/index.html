@@ -2496,12 +2496,33 @@ function splitReadingSections(text, cardTotal) {
   return segments;
 }
 
-// 완성된 리딩에서 카드별 해석 옆(제목 아래 왼쪽)에 그 카드 이미지를 넣는다.
-function decorateReadingCards(output) {
-  const text = output.textContent;
-  if (!text || !drawnCards.length) return;
+// 리딩 한 번 동안 카드 이미지 요소를 다시 쓴다. 글이 들어올 때마다 다시 그려도 이미지가 새로 로드되거나 깜빡이지 않는다.
+const readingFigCache = new Map();
+
+function readingFigure(cardIndex) {
+  const { card } = drawnCards[cardIndex];
+  const key = `${cardIndex}:${card.image_file}`;
+  let link = readingFigCache.get(key);
+  if (!link) {
+    link = document.createElement('a');
+    link.className = 'rc-fig';
+    link.href = cardHref(card);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const img = document.createElement('img');
+    img.src = cardThumb(card);
+    img.alt = card.name_en;
+    link.appendChild(img);
+    readingFigCache.set(key, link);
+  }
+  return link;
+}
+
+// 리딩 글을 제목·본문·카드 이미지 조각으로 그린다. 카드 제목을 하나도 못 찾으면 null.
+function buildReadingFragment(text) {
+  if (!text || !drawnCards.length) return null;
   const segments = splitReadingSections(text, drawnCards.length);
-  if (!segments.some(seg => seg.type === 'figure')) return;   // 카드 제목을 못 찾으면 그대로 둔다
+  if (!segments.some(seg => seg.type === 'figure')) return null;   // 카드 제목을 못 찾으면 그대로 둔다
   const frag = document.createDocumentFragment();
   for (const seg of segments) {
     if (seg.type === 'text') {
@@ -2512,22 +2533,23 @@ function decorateReadingCards(output) {
       h.textContent = seg.value;
       frag.appendChild(h);
     } else {
-      const { card } = drawnCards[seg.cardIndex];
-      const link = document.createElement('a');
-      link.className = 'rc-fig';
-      link.href = cardHref(card);
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      const img = document.createElement('img');
-      img.src = cardThumb(card);
-      img.alt = card.name_en;
-      img.loading = 'lazy';
-      link.appendChild(img);
-      frag.appendChild(link);
+      frag.appendChild(readingFigure(seg.cardIndex));
     }
   }
-  output.textContent = '';
-  output.appendChild(frag);
+  return frag;
+}
+
+// 완성된 리딩에서 카드별 해석 옆(제목 아래 왼쪽)에 그 카드 이미지를 넣는다.
+function decorateReadingCards(output) {
+  const frag = buildReadingFragment(output.textContent);
+  if (!frag) return;
+  output.replaceChildren(frag);
+}
+
+// 글이 들어오는 동안: 카드 제목 줄이 완성되면 그 자리에 바로 카드 이미지를 붙인다. 커서는 항상 맨 끝에 둔다.
+function renderLiveReading(output, cursor, text) {
+  const frag = buildReadingFragment(text) || document.createTextNode(text);
+  output.replaceChildren(frag, cursor);
 }
 
 function finalizeReading(output) {
@@ -2542,6 +2564,7 @@ async function startReading(storedDaily = null) {
   const output = document.getElementById('reading-output');
   const spinner = document.getElementById('loading-spinner');
   output.innerHTML = '';
+  readingFigCache.clear();
 
   // 오늘의 타로: 저장된 해설이 있으면 AI를 부르지 않고, 크레딧·무료 횟수도 차감하지 않는다.
   if (storedDaily) {
@@ -2626,6 +2649,12 @@ async function startReading(storedDaily = null) {
     const reader = resp.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
+    let liveText = '';
+    let liveFrame = 0;
+    const flushLive = () => {
+      if (liveFrame) { cancelAnimationFrame(liveFrame); liveFrame = 0; }
+      renderLiveReading(output, cursor, liveText);
+    };
 
     while (true) {
       const { done, value } = await reader.read();
@@ -2637,16 +2666,23 @@ async function startReading(storedDaily = null) {
         if (!line.startsWith('data: ')) continue;
         const data = line.slice(6);
         if (data === '[DONE]') {
+          flushLive();
           cursor.remove();
           window.track?.('reading_complete', { mode: readingMode, card_count: cardCount, language: currentLang });
           finalizeReading(output);
           return;   // 무료 횟수·크레딧 차감은 서버가 리딩 시작 때 처리했다
         }
-        const text = data.replace(/\\n/g, '\n');
-        cursor.insertAdjacentText('beforebegin', text);
-        output.scrollTop = output.scrollHeight;
+        liveText += data.replace(/\\n/g, '\n');
+        // 조각마다 다시 그리지 않고 화면 갱신 주기(프레임)마다 한 번만 그린다
+        if (!liveFrame) liveFrame = requestAnimationFrame(() => {
+          liveFrame = 0;
+          if (!cursor.isConnected) return;   // 오류 문구로 바뀌었으면 덮어쓰지 않는다
+          renderLiveReading(output, cursor, liveText);
+          output.scrollTop = output.scrollHeight;
+        });
       }
     }
+    flushLive();
     cursor.remove();
     finalizeReading(output);
   } catch (e) {
