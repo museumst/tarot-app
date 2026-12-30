@@ -1174,7 +1174,7 @@
         <span data-sc="mailorder">통신판매업 신고번호</span>: 2026-진접오남-0322 &nbsp;|&nbsp; <span data-sc="contact">문의</span>: ashoshostudio@gmail.com<br/>
         <span style="color:rgba(196,169,107,.7);font-size:.78rem;"><span data-sc="resp_pre">모든 거래에 대한 책임과 환불, 민원 등은 </span><strong>회색돌</strong><span data-sc="resp_post">에서 진행합니다.</span> &nbsp;|&nbsp; <span data-sc="cs">민원담당자</span>: 박상범 (010-6786-8812)</span>
       </div>
-      <div class="footer-copy">© 2025 <span data-sc="brand">울트라타로</span>. All rights reserved.</div>
+      <div class="footer-copy">© 2027 <span data-sc="brand">울트라타로</span>. All rights reserved.</div>
     </div>
   </footer>
 </div>
@@ -1888,23 +1888,102 @@ document.querySelectorAll('[data-reading-mode]:not(:disabled)').forEach(button =
       location.href = currentLang === 'ko' ? '/birth-card' : `/birth-card?lang=${currentLang}`;
       return;
     }
-    if (mode === readingMode && mode !== 'today' && mode !== 'six') return;
+    // 리딩 결과를 보고 있을 때는 같은 메뉴를 눌러도 새 질문 화면으로 간다(뒤로가기로 리딩에 돌아올 수 있다)
+    const viewingReading = !document.getElementById('reading-section').classList.contains('hidden');
+    if (mode === readingMode && mode !== 'today' && mode !== 'six' && !viewingReading) return;
     window.track?.('select_mode', { mode, language: currentLang });
     spreadRequest?.abort();
     spreadRequest = null;
     resetAll(false);
-    readingMode = mode;
-    document.querySelectorAll('[data-reading-mode]').forEach(tab => {
-      if (tab === button) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
-    });
-    document.getElementById('hdr-title').textContent = headerTitle();
-    applyModeInputText();
-    document.getElementById('draw-instr-text').textContent = drawInstruction();
-    document.getElementById('choice-area').classList.toggle('hidden', mode !== 'choice');
-    document.getElementById('question-area').classList.toggle('hidden', mode === 'choice');
+    applyModeUI(mode);
     if (mode === 'today') enterToday();
     if (mode === 'six') enterSix();
   });
+});
+
+// 모드(질문하기·양자택일 등)에 맞게 메뉴 표시와 입력 화면 문구를 바꾼다
+function applyModeUI(mode) {
+  readingMode = mode;
+  document.querySelectorAll('[data-reading-mode]').forEach(tab => {
+    if (tab.dataset.readingMode === mode) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
+  });
+  document.getElementById('hdr-title').textContent = headerTitle();
+  applyModeInputText();
+  document.getElementById('draw-instr-text').textContent = drawInstruction();
+  document.getElementById('choice-area').classList.toggle('hidden', mode !== 'choice');
+  document.getElementById('question-area').classList.toggle('hidden', mode === 'choice');
+}
+
+// ── 뒤로가기로 직전 리딩 되돌리기 ──
+// 리딩이 끝나면 지금 브라우저 기록 칸에 표시를 남기고 내용을 sessionStorage에 둔다.
+// 리딩 화면을 떠날 때 새 기록 칸을 만들므로, 뒤로가기를 누르면 그 리딩 화면으로 돌아온다
+// (다른 페이지로 갔다가 돌아와 페이지가 새로 열려도 같은 방법으로 되살린다).
+const LAST_READING_KEY = 'tarot-last-reading';
+
+function rememberReading(text, daily) {
+  const snap = {
+    id: Date.now(), mode: readingMode, question: activeQuestion, choices: activeChoices,
+    spread: selectedSpread, cardCount, daily: !!daily, text: text || '',
+    cards: drawnCards.map(({ card, positionMeaning, positionLabel }) => ({ image_file: card.image_file, positionMeaning, positionLabel })),
+  };
+  try {
+    sessionStorage.setItem(LAST_READING_KEY, JSON.stringify(snap));
+    history.replaceState({ ...(history.state || {}), view: 'reading', readingId: snap.id }, '');
+  } catch (e) {}
+}
+
+function leaveReadingView() {
+  if (history.state?.view === 'reading') {
+    try { history.pushState({ view: 'ask' }, ''); } catch (e) {}
+  }
+}
+
+function restoreReading() {
+  let snap;
+  try { snap = JSON.parse(sessionStorage.getItem(LAST_READING_KEY) || 'null'); } catch (e) { snap = null; }
+  if (!snap || snap.id !== history.state?.readingId || !allCards.length) return false;
+  const cards = snap.cards.map(c => {
+    const card = allCards.find(x => x.image_file === c.image_file);
+    return card && { card, positionMeaning: c.positionMeaning, positionLabel: c.positionLabel };
+  });
+  if (cards.some(c => !c)) return false;
+  spreadRequest?.abort();
+  spreadRequest = null;
+  resetAll(false, { fromHistory: true });
+  applyModeUI(snap.mode);
+  selectedSpread = snap.spread;
+  cardCount = snap.cardCount;
+  drawnCards = cards;
+  activeQuestion = snap.question || '';
+  activeChoices = snap.choices || null;
+  if (snap.choices) {
+    document.getElementById('choice-a').value = snap.choices.a || '';
+    document.getElementById('choice-b').value = snap.choices.b || '';
+  } else if (snap.mode === 'reading') {
+    document.getElementById('question-input').value = snap.question || '';
+  }
+  hide('step1');
+  show('reading-section');
+  renderReadingCards();
+  const output = document.getElementById('reading-output');
+  readingFigCache.clear();
+  if (snap.daily) {
+    loadDailyCards(currentLang).then(d => { if (d) renderStoredDaily(d, output); });
+    if (needsLogin()) document.getElementById('today-cta').classList.add('visible');
+  } else {
+    decorateReadingCards(output, snap.text);
+  }
+  return true;
+}
+
+window.addEventListener('popstate', (e) => {
+  if (readingInProgress) return;
+  if (e.state?.view === 'reading') {
+    if (restoreReading()) document.getElementById('reading-section').scrollIntoView({ block: 'start' });
+  } else if (!document.getElementById('reading-section').classList.contains('hidden')) {
+    // 리딩으로 돌아온 뒤 앞으로가기: 다시 새 질문 화면
+    resetAll(true, { fromHistory: true });
+  }
 });
 
 function notify(msg, dur = 2000) {
@@ -1930,6 +2009,7 @@ async function init() {
   try {
     const res = await fetch('/api/cards');
     allCards = await res.json();
+    if (history.state?.view === 'reading' && restoreReading()) return;
     if ((readingMode === 'today' || readingMode === 'six') && !deckCards.length) buildDeck();
   } catch (e) {
     notify(t('notify_server'), 4000);
@@ -2541,10 +2621,10 @@ function buildReadingFragment(text) {
 }
 
 // 완성된 리딩에서 카드별 해석 옆(제목 아래 왼쪽)에 그 카드 이미지를 넣는다.
-function decorateReadingCards(output) {
-  const frag = buildReadingFragment(output.textContent);
-  if (!frag) return;
-  output.replaceChildren(frag);
+// text: 원문(스트리밍으로 받은 글). 화면의 textContent는 제목 뒤 줄바꿈이 빠져 있어 제목을 다시 찾을 수 없으므로 원문을 쓴다.
+function decorateReadingCards(output, text = output.textContent) {
+  const frag = buildReadingFragment(text);
+  output.replaceChildren(frag || document.createTextNode(text));
 }
 
 // 글이 들어오는 동안: 카드 제목 줄이 완성되면 그 자리에 바로 카드 이미지를 붙인다. 커서는 항상 맨 끝에 둔다.
@@ -2553,9 +2633,10 @@ function renderLiveReading(output, cursor, text) {
   output.replaceChildren(frag, cursor);
 }
 
-function finalizeReading(output) {
-  if (currentLang === 'ko') output.textContent = normalizeKoreanReading(output.textContent);
-  decorateReadingCards(output);
+function finalizeReading(output, text) {
+  if (currentLang === 'ko') text = normalizeKoreanReading(text);
+  decorateReadingCards(output, text);
+  rememberReading(text, false);
 }
 
 async function startReading(storedDaily = null) {
@@ -2572,6 +2653,7 @@ async function startReading(storedDaily = null) {
     activeChoices = null;
     activeQuestion = readingQuestion();
     if (renderStoredDaily(storedDaily, output)) {
+      rememberReading('', true);
       window.track?.('reading_complete', { mode: readingMode, card_count: cardCount, language: currentLang, stored: true });
       readingInProgress = false;
       if (needsLogin()) document.getElementById('today-cta').classList.add('visible');   // 저장 해설은 로그인 없이 보여 주고, 아래에 질문하기 안내를 붙인다
@@ -2670,7 +2752,7 @@ async function startReading(storedDaily = null) {
           flushLive();
           cursor.remove();
           window.track?.('reading_complete', { mode: readingMode, card_count: cardCount, language: currentLang });
-          finalizeReading(output);
+          finalizeReading(output, liveText);
           return;   // 무료 횟수·크레딧 차감은 서버가 리딩 시작 때 처리했다
         }
         liveText += data.replace(/\\n/g, '\n');
@@ -2685,7 +2767,7 @@ async function startReading(storedDaily = null) {
     }
     flushLive();
     cursor.remove();
-    finalizeReading(output);
+    finalizeReading(output, liveText);
   } catch (e) {
     spinner.classList.remove('active');
     output.textContent = '리딩 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.\n\n' + e.message;
@@ -2770,7 +2852,8 @@ document.getElementById('save-reading-btn').addEventListener('click', async () =
 
 document.getElementById('new-reading-btn').addEventListener('click', () => resetAll());
 
-function resetAll(restartMode = true) {
+function resetAll(restartMode = true, { fromHistory = false } = {}) {
+  if (!fromHistory) leaveReadingView();
   document.getElementById('login-need-box').classList.remove('visible');
   document.getElementById('today-cta').classList.remove('visible');
   window._resumeSelectSpread = false;
@@ -4235,7 +4318,7 @@ const googleProvider = () => { const p = new GoogleAuthProvider(); p.setCustomPa
       <span data-sc="mailorder">통신판매업 신고번호</span>: 2026-진접오남-0322 &nbsp;|&nbsp; <span data-sc="contact">문의</span>: ashoshostudio@gmail.com<br/>
       <span style="color:rgba(196,169,107,.7);font-size:.78rem;"><span data-sc="resp_pre">모든 거래에 대한 책임과 환불, 민원 등은 </span><strong>회색돌</strong><span data-sc="resp_post">에서 진행합니다.</span> &nbsp;|&nbsp; <span data-sc="cs">민원담당자</span>: 박상범 (010-6786-8812)</span>
     </div>
-    <div class="footer-copy">© 2025 <span data-sc="brand">울트라타로</span>. All rights reserved.</div>
+    <div class="footer-copy">© 2027 <span data-sc="brand">울트라타로</span>. All rights reserved.</div>
   </div>
 </footer>
 </body>

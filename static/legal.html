@@ -9,6 +9,7 @@
 <link rel="icon" href="/static/favicon.png" type="image/png">
 <link rel="stylesheet" href="/static/site-shell.css?v=18">
 <link rel="stylesheet" href="/static/acct-bar.css?v=7">
+<script src="/static/site-copy.js?v=1"></script>
 <script src="/static/mobile-menu.js?v=5" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
@@ -50,6 +51,9 @@
     letter-spacing: 0.05em;
   }
   .logo span { color: var(--text-muted); font-weight: 400; font-size: 13px; margin-left: 12px; }
+  .logo #logo-name { color: inherit; font-weight: inherit; font-size: inherit; margin-left: 0; }
+  .lang-switch { margin-left: 14px; font-family: 'Noto Sans KR', sans-serif; font-size: 12px; font-weight: 400; color: var(--text-muted); border: 1px solid var(--border); border-radius: 4px; padding: 3px 10px; text-decoration: none; vertical-align: middle; }
+  .lang-switch:hover { color: var(--text); border-color: var(--accent-dim); }
   .tabs {
     display: flex;
     gap: 4px;
@@ -190,13 +194,13 @@
 </div>
 
 <div class="top-bar">
-  <div class="logo">울트라타로 <span>법적 고지 문서</span></div>
+  <div class="logo"><span id="logo-name">울트라타로</span> <span id="logo-sub">법적 고지 문서</span> <a id="legal-lang-switch" class="lang-switch" href="?lang=en">English</a></div>
   <div class="tabs">
-    <button class="tab active" onclick="showDoc('terms',this)">이용약관</button>
-    <button class="tab" onclick="showDoc('privacy',this)">개인정보처리방침</button>
-    <button class="tab" onclick="showDoc('refund',this)">환불정책</button>
-    <button class="tab" onclick="showDoc('complaint',this)">민원처리규정</button>
-    <button class="tab" onclick="showDoc('pricing',this)">이용요금</button>
+    <button class="tab active" data-doc="terms" onclick="showDoc('terms',this)">이용약관</button>
+    <button class="tab" data-doc="privacy" onclick="showDoc('privacy',this)">개인정보처리방침</button>
+    <button class="tab" data-doc="refund" onclick="showDoc('refund',this)">환불정책</button>
+    <button class="tab" data-doc="complaint" onclick="showDoc('complaint',this)">민원처리규정</button>
+    <button class="tab" data-doc="pricing" onclick="showDoc('pricing',this)">이용요금</button>
   </div>
 </div>
 
@@ -488,7 +492,7 @@
     <li>청약철회 기간은 원화 결제와 같이 결제일로부터 <strong>7일 이내</strong>입니다.</li>
     <li>USD 결제에는 <strong>결제처리 수수료를 공제하지 않습니다.</strong> (원화 결제의 수수료 300원은 적용되지 않습니다.)</li>
     <li>크레딧을 일부 사용한 경우 환불액 = 결제금액(USD) − (사용 크레딧 수 × 구매 시점의 크레딧 단가)이며, 센트 단위로 반올림합니다.<br>
-      예) $2.99(15크레딧) 결제 후 1크레딧 사용 시 환불액은 약 <strong>$2.79</strong>입니다.</li>
+      예) $2.99(9크레딧) 결제 후 1크레딧 사용 시 환불액은 약 <strong>$2.66</strong>입니다.</li>
     <li>환불은 결제하신 <strong>PayPal 계정</strong>으로 USD로 처리됩니다. PayPal의 처리 방식에 따라 환불 승인과 반영까지 영업일 기준 수일이 걸릴 수 있습니다.</li>
     <li>PayPal을 통해 분쟁(Dispute)을 접수하시기 전에 먼저 <strong>ashoshostudio@gmail.com</strong>으로 문의해 주시면 신속하게 처리하겠습니다.</li>
   </ol>
@@ -660,41 +664,537 @@
   <p>구매한 크레딧의 청약철회 및 환불은 <strong>환불정책</strong>에 따릅니다. 결제일로부터 7일 이내, 미사용 크레딧에 한하여 결제하신 수단으로 환불이 가능합니다.</p>
 </div>
 
-<script>
-function showDoc(id, btn) {
-  document.querySelectorAll('.doc').forEach(d => d.classList.remove('active'));
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  if (btn) btn.classList.add('active');
-  else document.querySelector(`.tab[onclick*="${id}"]`).classList.add('active');
-  history.replaceState(null, '', '#' + id);
-}
+<!-- ==================== English (사이트 언어가 한국어가 아닐 때 표시) ==================== -->
+<div class="doc" id="en-terms">
+  <div class="doc-header">
+    <div class="doc-title">Terms of Service</div>
+    <div class="doc-meta">
+      <span>Ultra Tarot</span>
+      <span>Operator: Hoesaekdol (회색돌)</span>
+      <span>Representative: Park Sangbeom</span>
+    </div>
+    <div class="effective-date">Effective: November 13, 2026</div>
+  </div>
 
-// URL 해시로 탭 자동 선택
-(function() {
-  const hash = location.hash.replace('#', '');
-  if (['terms', 'privacy', 'refund', 'complaint', 'pricing'].includes(hash)) showDoc(hash);
-})();
-</script>
+  <div class="notice-box">
+    <strong>About this translation</strong> This English version is provided for your convenience. If it differs from the Korean version, the Korean version prevails.
+  </div>
+
+  <h2>1. Purpose</h2>
+  <p>These terms set out the rights, obligations and responsibilities of Hoesaekdol (the "Company") and users in connection with the Ultra Tarot service (the "Service") operated by the Company.</p>
+
+  <h2>2. Definitions</h2>
+  <ol>
+    <li><strong>"Service"</strong> means the AI-based tarot reading service provided by the Company and all related services.</li>
+    <li><strong>"User"</strong> means a person who agrees to these terms and uses the Service.</li>
+    <li><strong>"Paid Service"</strong> means a service that can be used after paying the Company.</li>
+    <li><strong>"Content"</strong> means digital information provided in the Service, such as AI-generated tarot interpretations and images.</li>
+  </ol>
+
+  <h2>3. Effect and Changes</h2>
+  <ol>
+    <li>These terms take effect when posted in the Service or otherwise made known to users.</li>
+    <li>The Company may amend these terms within the limits of applicable law. Changes are announced 7 days before they take effect, or 30 days before for changes that are unfavorable to users.</li>
+    <li>If you do not agree to the amended terms, you may stop using the Service and close your account.</li>
+  </ol>
+
+  <h2>4. Accounts</h2>
+  <ol>
+    <li>The agreement is formed when you agree to these terms, apply to use the Service, and the Company accepts.</li>
+    <li>You apply by signing in with a Google account. Ask a Question and Either-or require sign-in; Today's Tarot, Birthday Number and the Card Guide can be used without signing in.</li>
+    <li>The Company may refuse an application if:
+      <ul>
+        <li>a person under 14 applies without the consent of a legal guardian;</li>
+        <li>the application uses another person's identity; or</li>
+        <li>false information is provided.</li>
+      </ul>
+    </li>
+  </ol>
+
+  <h2>5. Nature of the Service and Disclaimer</h2>
+  <div class="notice-box">
+    <strong>Important</strong><br>
+    Ultra Tarot is AI-assisted content for <strong>entertainment purposes</strong>. Its tarot readings have no scientific or statistical basis and do not predict or guarantee any future event or fact.
+  </div>
+  <ol>
+    <li>The Service is provided for entertainment and self-reflection only and is not a substitute for medical, legal, financial or psychological advice.</li>
+    <li>You should not use the Content as the basis for real-life decisions.</li>
+    <li>The Company is not legally responsible for the results of decisions or actions you take based on the Content.</li>
+    <li>AI-generated readings may differ each time, even for the same cards. This is normal for the Service.</li>
+  </ol>
+
+  <h2>6. Paid Services and Payment</h2>
+  <ol>
+    <li>The Company may charge for part or all of the Service. Prices are shown on the payment page in the Service.</li>
+    <li>You may use Paid Services through the payment methods the Company provides.</li>
+    <li>If a minor pays without a legal guardian's consent, the minor or the guardian may cancel the contract.</li>
+    <li>For digital content provided immediately after payment, withdrawal may be limited under Article 17(2) of the Korean Act on Consumer Protection in Electronic Commerce.</li>
+  </ol>
+
+  <h2>7. User Obligations</h2>
+  <p>You must not:</p>
+  <ol>
+    <li>redistribute content generated through the Service for commercial purposes without permission;</li>
+    <li>access the Service by automated means (bots, scraping, etc.);</li>
+    <li>use another person's identity or payment information;</li>
+    <li>interfere with the normal operation of the Service; or</li>
+    <li>violate applicable laws.</li>
+  </ol>
+
+  <h2>8. Provision and Suspension of the Service</h2>
+  <ol>
+    <li>The Company aims to provide the Service 24 hours a day, all year round.</li>
+    <li>The Company may suspend the Service temporarily for maintenance or other unavoidable reasons and will give notice in advance.</li>
+    <li>Temporary unavailability caused by an outage at the AI model provider (API supplier) is not attributable to the Company.</li>
+  </ol>
+
+  <h2>9. Intellectual Property</h2>
+  <ol>
+    <li>Copyright in the user interface, design, logo and other materials made by the Company belongs to the Company.</li>
+    <li>You may freely use the AI readings you generate for personal purposes.</li>
+    <li>You may not use Content provided in the Service for commercial purposes without the Company's prior written consent.</li>
+  </ol>
+
+  <h2>10. Disputes</h2>
+  <ol>
+    <li>Disputes between the Company and users are, in principle, resolved through mutual consultation.</li>
+    <li>If a dispute is not resolved, you may apply for mediation to the Korea Consumer Agency or the Korea Fair Trade Commission under the Framework Act on Consumers.</li>
+    <li>These terms are governed by the laws of the Republic of Korea, and the competent court under the Korean Civil Procedure Act has jurisdiction.</li>
+  </ol>
+
+  <div class="contact-block">
+    <p><strong>Company</strong> Hoesaekdol (회색돌)</p>
+    <p><strong>Representative</strong> Park Sangbeom (박상범)</p>
+    <p><strong>Business Reg. No.</strong> 247-08-03432</p>
+    <p><strong>Address</strong> 2F Unit 207 Ga-34, 166-46 Dasanjungang-ro 82beonan-gil, Namyangju-si, Gyeonggi-do, Republic of Korea</p>
+    <p><strong>Phone</strong> +82-10-6786-8812</p>
+    <p><strong>Email</strong> ashoshostudio@gmail.com</p>
+  </div>
+</div>
+
+<div class="doc" id="en-privacy">
+  <div class="doc-header">
+    <div class="doc-title">Privacy Policy</div>
+    <div class="doc-meta">
+      <span>Ultra Tarot</span>
+      <span>Operator: Hoesaekdol (회색돌)</span>
+    </div>
+    <div class="effective-date">Effective: November 13, 2026</div>
+  </div>
+
+  <div class="notice-box">
+    <strong>About this translation</strong> This English version is provided for your convenience. If it differs from the Korean version, the Korean version prevails.
+  </div>
+
+  <p>Hoesaekdol (the "Company") has established and publishes this Privacy Policy under the Korean Personal Information Protection Act and related laws, to protect users' personal information and to handle related concerns promptly.</p>
+
+  <h2>1. Personal Information We Collect</h2>
+  <h3>(1) Required</h3>
+  <table>
+    <tr><th>When</th><th>Data</th><th>Purpose</th></tr>
+    <tr><td>Sign-in (registration)</td><td>Email address, account identifier (UID), and the name and profile picture provided by Google sign-in (for display)</td><td>Identifying users and providing the Service</td></tr>
+    <tr><td>Using the Service</td><td>Number of free readings used, credit balance, credit purchase and usage history</td><td>Applying free readings and credits; refunds and complaints</td></tr>
+    <tr><td>Requesting a reading</td><td>Your question (or options) and the cards drawn. These are sent to the AI provider to generate the reading and are not stored separately by the Company</td><td>Generating AI tarot readings</td></tr>
+    <tr><td>Paying</td><td>Payment method information (handled by the payment provider), amount, date and time</td><td>Processing payments and refunds</td></tr>
+    <tr><td>Using the Service</td><td>Usage records, IP address, device information</td><td>Improving service quality and preventing misuse</td></tr>
+    <tr><td>Visit analytics</td><td>Pages visited, referrer, device and browser information, cookie identifiers (Google Analytics)</td><td>Analyzing and improving use of the Service</td></tr>
+  </table>
+
+  <h3>(2) Optional</h3>
+  <table>
+    <tr><th>Data</th><th>Purpose</th></tr>
+    <tr><td>Saved readings (question or options, cards drawn, full reading text, language, time saved)</td><td>Stored only when you press "Save Reading", so that you can read it again later</td></tr>
+  </table>
+
+  <div class="notice-box">
+    <strong>Date of birth and passwords</strong><br>
+    The Birthday Number feature calculates from your date of birth inside your browser only; it is not sent to or stored on our servers. Sign-in is through Google accounts only, so the Company does not collect or store passwords.
+  </div>
+
+  <div class="notice-box">
+    <strong>Payment information</strong><br>
+    The Company does not collect or store card or bank account numbers. Actual payment information is handled by the payment service providers.
+  </div>
+
+  <h2>2. Purposes and Retention Periods</h2>
+  <table>
+    <tr><th>Purpose</th><th>Retention</th></tr>
+    <tr><td>Account management (including free readings and credit balance)</td><td>Until you close your account (deleted within 30 days afterwards; request account closure or deletion by email)</td></tr>
+    <tr><td>Saved readings</td><td>Until you delete them or close your account</td></tr>
+    <tr><td>Payments and refunds for Paid Services</td><td>5 years under the Korean E-Commerce Act</td></tr>
+    <tr><td>Service usage records</td><td>3 months</td></tr>
+    <tr><td>Complaints and disputes</td><td>3 years after resolution</td></tr>
+    <tr><td>Retention required by law</td><td>Consumer complaints and disputes: 3 years / Payments and supply of goods: 5 years</td></tr>
+  </table>
+
+  <h2>3. Provision to Third Parties</h2>
+  <p>The Company does not, in principle, provide users' personal information to third parties, except:</p>
+  <ol>
+    <li>where you have consented in advance;</li>
+    <li>where required by law; or</li>
+    <li>where minimal information is given to a payment provider to process a payment.</li>
+  </ol>
+
+  <h2>4. Service Providers (Processors)</h2>
+  <table>
+    <tr><th>Provider</th><th>Task</th><th>Retention</th></tr>
+    <tr><td>Korea PortOne Co., Ltd. (PortOne)</td><td>Payment integration and processing</td><td>Until the contract ends</td></tr>
+    <tr><td>Payment providers: KG Inicis, KakaoPay, PayPal, etc.</td><td>Payment processing and related tasks</td><td>Until the contract ends</td></tr>
+    <tr><td>Cloud service providers</td><td>Service infrastructure (sign-in, data storage, server hosting)</td><td>Until the contract ends</td></tr>
+    <tr><td>Google LLC (Google Analytics)</td><td>Visit analytics</td><td>While the analytics tool is used (per Google's retention policy)</td></tr>
+    <tr><td>AI API provider</td><td>Generating tarot readings (processing input text)</td><td>Not stored separately by the Company; the provider's retention policy applies</td></tr>
+  </table>
+  <p>Providers located outside Korea, their countries and the data transferred are listed in Section 4-2.</p>
+
+  <h2>4-2. Transfers Outside Korea</h2>
+  <p>To provide the Service, the Company transfers personal information abroad as follows. Transfers take place over an encrypted connection (TLS) when you use the relevant feature.</p>
+  <table>
+    <tr><th>Recipient (country)</th><th>Data</th><th>Purpose</th><th>Retention</th><th>Notice</th></tr>
+    <tr><td>Google LLC (USA) — Firebase Authentication, Cloud Firestore</td><td>Email, account identifier, name and profile picture, free readings, credits and usage history, saved readings</td><td>Sign-in, data storage</td><td>Until account closure or a deletion request</td><td><a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">policies.google.com/privacy</a></td></tr>
+    <tr><td>Google LLC (USA) — Google Analytics</td><td>Pages visited, referrer, device and browser information, cookie identifiers</td><td>Usage analytics</td><td>Per Google's retention policy</td><td><a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">policies.google.com/privacy</a></td></tr>
+    <tr><td>Anthropic PBC (USA)</td><td>Your question (or options) and the cards drawn</td><td>Generating AI tarot readings</td><td>Per the provider's retention policy (not stored separately by the Company)</td><td><a href="https://www.anthropic.com/privacy" target="_blank" rel="noopener noreferrer">anthropic.com/privacy</a></td></tr>
+    <tr><td>Railway Corp. (USA)</td><td>Usage records such as IP address and device information</td><td>Hosting and operating the server</td><td>Usage records: 3 months</td><td><a href="https://railway.com/legal/privacy" target="_blank" rel="noopener noreferrer">railway.com/legal/privacy</a></td></tr>
+    <tr><td>PayPal (Luxembourg, USA) — only if you pay with PayPal</td><td>Payment amount, transaction information, buyer email</td><td>International payment processing</td><td>5 years under the Korean E-Commerce Act</td><td><a href="https://www.paypal.com/us/legalhub/privacy-full" target="_blank" rel="noopener noreferrer">paypal.com/legalhub/privacy-full</a></td></tr>
+  </table>
+  <p>You may refuse the transfer of your personal information abroad. However, features that need it, such as sign-in, AI readings and PayPal payment, will then be unavailable. To refuse, please email the privacy officer.</p>
+
+  <h2>5. Your Rights</h2>
+  <p>You may at any time ask to:</p>
+  <ol>
+    <li>see how your personal information is processed;</li>
+    <li>correct errors;</li>
+    <li>delete it (except where the law requires it to be kept); or</li>
+    <li>stop processing.</li>
+  </ol>
+  <p>Email the privacy officer and we will act without delay.</p>
+
+  <h2>6. Security Measures</h2>
+  <ol>
+    <li>Passwords: sign-in is handled by Google, and the Company does not store passwords.</li>
+    <li>Encryption in transit: SSL/TLS is used when personal information is transmitted.</li>
+    <li>Access control: access to systems that process personal information is kept to a minimum.</li>
+    <li>Security checks: vulnerabilities are checked regularly.</li>
+  </ol>
+
+  <h2>7. Cookies</h2>
+  <p>The Company may use cookies to improve the Service and for your convenience. You can refuse cookies in your browser settings, but some features may then be limited.</p>
+  <p>The Company uses Google Analytics (Google LLC) for visit statistics. Through cookies, pages visited, referrer and device information may be collected. Information that directly identifies you, such as your questions, date of birth or email address, is not sent to analytics tools. You can refuse cookies in your browser or install Google's opt-out add-on (<a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">https://tools.google.com/dlpage/gaoptout</a>).</p>
+
+  <h2>8. Privacy Officer</h2>
+  <div class="contact-block">
+    <p><strong>Name</strong> Park Sangbeom (박상범)</p>
+    <p><strong>Title</strong> Representative</p>
+    <p><strong>Email</strong> ashoshostudio@gmail.com</p>
+    <p><strong>Company</strong> Hoesaekdol (회색돌)</p>
+    <p style="margin-top:12px; color: var(--text-muted); font-size:12px;">For reports or advice on privacy infringement in Korea, you can also contact the KISA Privacy Infringement Report Center (privacy.kisa.or.kr / 118).</p>
+  </div>
+</div>
+
+<div class="doc" id="en-refund">
+  <div class="doc-header">
+    <div class="doc-title">Refund and Cancellation Policy</div>
+    <div class="doc-meta">
+      <span>Ultra Tarot</span>
+      <span>Operator: Hoesaekdol (회색돌)</span>
+    </div>
+    <div class="effective-date">Effective: November 14, 2026</div>
+  </div>
+
+  <div class="notice-box">
+    <strong>About this translation</strong> This English version is provided for your convenience. If it differs from the Korean version, the Korean version prevails.
+  </div>
+
+  <div class="notice-box">
+    <strong>Summary</strong><br>
+    You may cancel a purchase within <strong>7 days</strong> of payment. Refunds go back <strong>only to the payment method you used (card, KakaoPay or PayPal)</strong>; cash refunds are not available.<br>
+    International customers who paid in USD with PayPal are refunded <strong>with no processing fee</strong> (Section 2-3). For KRW payments, the value of credits used and a KRW 300 processing fee are deducted.
+  </div>
+
+  <h2>1. Withdrawal and Refund Principles</h2>
+  <ol>
+    <li>You may withdraw from a purchase of a Paid Service within <strong>7 days</strong> of the purchase date (Article 17 of the Korean Act on Consumer Protection in Electronic Commerce).</li>
+    <li>The Company refunds the payment within <strong>3 business days</strong> of receiving a withdrawal request.</li>
+    <li>Refunds are made <strong>only to the original payment method (card, KakaoPay or PayPal)</strong>. Cash refunds are not available.</li>
+  </ol>
+
+  <h2>2. When Refunds Are Available (KRW payments)</h2>
+  <table>
+    <tr><th>Situation</th><th>Refund</th><th>Note</th></tr>
+    <tr><td>No credits used (within 7 days)</td><td>Full refund (KRW 300 fee deducted)</td><td>Within the withdrawal period</td></tr>
+    <tr><td>Some credits used (within 7 days)</td><td>Partial refund (KRW 300 fee deducted)</td><td>Value of credits used is deducted</td></tr>
+    <tr><td>All credits used</td><td>No refund</td><td>Content fully used</td></tr>
+    <tr><td>Service failure prevented use</td><td>Full refund (no fee)</td><td>When the Company is at fault</td></tr>
+    <tr><td>Request after 7 days</td><td>No refund</td><td>Withdrawal period has passed</td></tr>
+  </table>
+
+  <div class="notice-box">
+    <strong>Example of a partial refund (KRW payment)</strong><br>
+    KRW 3,000 (9 credits) paid, 1 credit used<br>
+    → Refund = KRW 3,000 − KRW 333 used (3,000 ÷ 9, rounded down) − KRW 300 processing fee = <strong>KRW 2,367</strong>
+  </div>
+
+  <h2>2-2. Credit Validity and Expiry</h2>
+  <ol>
+    <li>Credits are valid for <strong>1 year (365 days)</strong> from the date of purchase.</li>
+    <li>Unused credits expire automatically at the end of the validity period and cannot be restored.</li>
+    <li>Refunds for credits that are about to expire can be requested under this policy until they expire.</li>
+  </ol>
+
+  <h2>2-3. Refunds for International Payments (PayPal, USD)</h2>
+  <p>Refunds for customers who paid in USD with PayPal are handled as follows. Other matters follow the rest of this policy.</p>
+  <ol>
+    <li>The withdrawal period is the same: <strong>7 days</strong> from the payment date.</li>
+    <li><strong>No processing fee is deducted</strong> from USD payments (the KRW 300 fee does not apply).</li>
+    <li>If some credits were used, refund = amount paid (USD) − (credits used × credit unit price at the time of purchase), rounded to the nearest cent.<br>
+      Example: USD 2.99 (9 credits) paid, 1 credit used → refund of about <strong>USD 2.66</strong>.</li>
+    <li>The refund is paid in USD to the <strong>PayPal account</strong> you paid with. Depending on PayPal, it may take several business days to be approved and appear.</li>
+    <li>Before opening a dispute through PayPal, please email <strong>ashoshostudio@gmail.com</strong> first so that we can resolve it quickly.</li>
+  </ol>
+
+  <h2>3. When Refunds Are Not Available</h2>
+  <ol>
+    <li>All purchased credits have been used.</li>
+    <li>More than 7 days have passed since payment.</li>
+    <li>You could not use the Service for reasons attributable to you.</li>
+    <li>Your use of the Service was restricted because you did something prohibited by the terms.</li>
+    <li>The purchase was made with a promotion or discount coupon (unless the Company is at fault).</li>
+  </ol>
+
+  <div class="notice-box">
+    <strong>Legal basis for limiting withdrawal of digital content</strong><br>
+    Under Article 17(2)(5) of the Korean Act on Consumer Protection in Electronic Commerce, withdrawal is limited for reproducible digital content that has already been used in whole or in part. The Company states this clearly before payment.
+  </div>
+
+  <h2>4. How to Request a Refund</h2>
+  <ol>
+    <li>Email <strong>ashoshostudio@gmail.com</strong>.</li>
+    <li>Please include:
+      <ul>
+        <li>the email address of your account;</li>
+        <li>the payment date and amount; and</li>
+        <li>the reason for the refund.</li>
+      </ul>
+    </li>
+    <li>We will let you know within <strong>2 business days</strong> whether the refund can be made.</li>
+  </ol>
+
+  <h2>5. Partial Refunds</h2>
+  <ol>
+    <li>Refund = amount paid − (credits used × credit unit price) − KRW 300 processing fee (KRW payments).</li>
+    <li>The credit unit price is based on the product at the time of purchase.</li>
+    <li>Remaining credits are cancelled once the refund is made.</li>
+    <li>If the result is zero or less, no refund can be made.</li>
+  </ol>
+
+  <h2>6. Consumer Help</h2>
+  <p>If a refund under this policy cannot be resolved, Korean consumer bodies can help:</p>
+  <ul>
+    <li>Korea Fair Trade Commission Consumer Counseling Center: 1372</li>
+    <li>Korea Consumer Agency: www.kca.go.kr</li>
+    <li>E-Commerce Mediation Committee: www.ecmc.or.kr</li>
+  </ul>
+
+  <div class="contact-block">
+    <p><strong>Refund inquiries</strong> ashoshostudio@gmail.com</p>
+    <p><strong>Response time</strong> Within 2 business days</p>
+    <p><strong>Company</strong> Hoesaekdol (회색돌) | Representative Park Sangbeom</p>
+    <p><strong>Business Reg. No.</strong> 247-08-03432</p>
+    <p><strong>Phone</strong> +82-10-6786-8812</p>
+  </div>
+</div>
+
+<div class="doc" id="en-complaint">
+  <div class="doc-header">
+    <div class="doc-title">Complaint Handling</div>
+    <div class="doc-meta">
+      <span>Ultra Tarot</span>
+      <span>Operator: Hoesaekdol (회색돌)</span>
+    </div>
+    <div class="effective-date">Effective: June 1, 2025</div>
+  </div>
+
+  <div class="notice-box">
+    <strong>Principle</strong><br>
+    Hoesaekdol handles every complaint sincerely and promptly, and puts the protection of users' rights first. Hoesaekdol bears all responsibility under these rules.
+  </div>
+
+  <h2>1. How to Contact Us</h2>
+  <table>
+    <tr><th>Channel</th><th>Contact</th><th>Hours</th></tr>
+    <tr><td>Email</td><td>ashoshostudio@gmail.com</td><td>24 hours (reply within 2 business days)</td></tr>
+    <tr><td>Phone</td><td>+82-10-6786-8812</td><td>Weekdays 10:00–18:00 (Korea time)</td></tr>
+  </table>
+
+  <h2>2. Process</h2>
+  <ol>
+    <li><strong>Receipt</strong> — Complaints are received by email or phone.</li>
+    <li><strong>Confirmation</strong> — Within 1 business day we confirm receipt and assign a person in charge.</li>
+    <li><strong>Handling</strong> — We review the complaint and give a result within <strong>2 business days</strong> (up to 7 business days for complex cases).</li>
+    <li><strong>Closure</strong> — We notify you of the result and close the complaint.</li>
+  </ol>
+
+  <h2>3. Handling by Type</h2>
+  <table>
+    <tr><th>Type</th><th>How it is handled</th><th>Time</th></tr>
+    <tr><td>Payment error</td><td>Refund or credit restoration after checking the payment</td><td>Within 2 business days</td></tr>
+    <tr><td>Refund request</td><td>Handled under the Refund Policy</td><td>Within 3 business days</td></tr>
+    <tr><td>Credits not received</td><td>Credits issued immediately after checking the payment, or a refund</td><td>Within 1 business day</td></tr>
+    <tr><td>Service failure</td><td>Credit restoration or refund after confirming the failure</td><td>Within 2 business days</td></tr>
+    <tr><td>Personal information</td><td>Handled under the Privacy Policy</td><td>Within 5 business days</td></tr>
+    <tr><td>Other inquiries</td><td>Reply after review</td><td>Within 2 business days</td></tr>
+  </table>
+
+  <h2>4. Complaints Officer</h2>
+  <div class="contact-block">
+    <p><strong>Name</strong> Park Sangbeom (Representative)</p>
+    <p><strong>Email</strong> ashoshostudio@gmail.com</p>
+    <p><strong>Phone</strong> +82-10-6786-8812</p>
+    <p><strong>Company</strong> Hoesaekdol (회색돌)</p>
+    <p><strong>Hours</strong> Weekdays 10:00–18:00 Korea time (excluding weekends and holidays)</p>
+  </div>
+
+  <h2>5. External Dispute Resolution (Korea)</h2>
+  <table>
+    <tr><th>Organization</th><th>Contact</th></tr>
+    <tr><td>Korea Fair Trade Commission Consumer Counseling Center</td><td>1372</td></tr>
+    <tr><td>Korea Consumer Agency</td><td>www.kca.go.kr / 1372</td></tr>
+    <tr><td>E-Commerce Mediation Committee</td><td>www.ecmc.or.kr / 1661-5714</td></tr>
+    <tr><td>Privacy infringement reports</td><td>privacy.kisa.or.kr / 118</td></tr>
+  </table>
+
+  <div class="notice-box">
+    <strong>Merchant responsibility</strong><br>
+    All complaints about Ultra Tarot are handled directly by <strong>Hoesaekdol</strong>, not by the payment provider. Please contact us directly.
+  </div>
+</div>
+
+<div class="doc" id="en-pricing">
+  <div class="doc-header">
+    <div class="doc-title">Pricing</div>
+    <div class="doc-meta">
+      <span>Ultra Tarot</span>
+      <span>Operator: Hoesaekdol (회색돌)</span>
+      <span>Representative: Park Sangbeom</span>
+    </div>
+    <div class="effective-date">Effective: November 13, 2026</div>
+  </div>
+
+  <div class="notice-box">
+    <strong>Products</strong> Ultra Tarot sells <strong>tarot reading credits</strong>. One credit gives one AI tarot reading. Prices for each product are shown below.
+  </div>
+
+  <h2>1. Products and Prices</h2>
+  <table>
+    <tr><th>Product</th><th>Price (KRW)</th><th>International (PayPal, USD)</th><th>Credits</th><th>Readings</th></tr>
+    <tr><td>9-reading pack</td><td>KRW 3,000</td><td>USD 2.99</td><td>9 credits</td><td>9 readings</td></tr>
+    <tr><td>17-reading pack</td><td>KRW 5,000</td><td>USD 4.99</td><td>17 credits</td><td>17 readings</td></tr>
+    <tr><td>36-reading pack</td><td>KRW 10,000</td><td>USD 9.99</td><td>36 credits</td><td>36 readings</td></tr>
+  </table>
+  <p>KRW prices include Korean VAT. USD prices are fixed prices for international customers who pay with PayPal.</p>
+  <p>Users who sign in with a Google account get 2 free readings for Ask a Question and Either-or. Today's Tarot, Birthday Number and the Card Guide are free without signing in.</p>
+
+  <h2>2. What You Get</h2>
+  <p>This product is a digital content voucher (credits) for the AI tarot reading service. Each credit used gives one tarot reading (enter a question → choose cards → receive the AI interpretation).</p>
+
+  <h2>3. Payment Methods</h2>
+  <ul>
+    <li>Credit / debit card (KG Inicis)</li>
+    <li>KakaoPay</li>
+    <li>PayPal (international customers, USD)</li>
+  </ul>
+
+  <h2>4. Credit Validity</h2>
+  <div class="notice-box">
+    Credits are valid for <strong>1 year from the date of purchase</strong>. Credits not used within 1 year expire automatically.
+  </div>
+
+  <h2>5. Refunds</h2>
+  <p>Withdrawal and refunds of purchased credits follow the <strong>Refund Policy</strong>. Refunds to the original payment method are available within 7 days of payment.</p>
+</div>
+
 <footer class="site-footer">
   <div class="footer-inner">
     <div class="footer-links">
       <a href="/?open=about">앱 소개</a>
       <a href="/?open=tarot">타로카드란?</a>
-      <a href="/legal.html#pricing" target="_blank">이용요금</a>
-      <a href="/legal.html#terms" target="_blank">이용약관</a>
-      <a href="/legal.html#privacy" target="_blank">개인정보처리방침</a>
-      <a href="/legal.html#refund" target="_blank">환불정책</a>
+      <a href="/legal.html#pricing" target="_blank" data-sc="pricing">이용요금</a>
+      <a href="/legal.html#terms" target="_blank" data-sc="terms">이용약관</a>
+      <a href="/legal.html#privacy" target="_blank" data-sc="privacy">개인정보처리방침</a>
+      <a href="/legal.html#refund" target="_blank" data-sc="refund">환불정책</a>
     </div>
     <div class="footer-biz">
-      상호명: 회색돌 &nbsp;|&nbsp; 대표자: 박상범 &nbsp;|&nbsp; 사업자등록번호: 247-08-03432<br/>
-      주소: 경기도 남양주시 다산중앙로82번안길 166-46, 2층 207호 가34호 &nbsp;|&nbsp; 전화: 010-6786-8812<br/>
-      통신판매업 신고번호: 2026-진접오남-0322 &nbsp;|&nbsp; 문의: ashoshostudio@gmail.com<br/>
-      <span style="color:rgba(196,169,107,.7);font-size:.78rem;">모든 거래에 대한 책임과 환불, 민원 등은 <strong>회색돌</strong>에서 진행합니다. &nbsp;|&nbsp; 민원담당자: 박상범 (010-6786-8812)</span>
+      <span data-sc="company">상호명</span>: 회색돌 &nbsp;|&nbsp; <span data-sc="ceo">대표자</span>: 박상범 &nbsp;|&nbsp; <span data-sc="bizno">사업자등록번호</span>: 247-08-03432<br/>
+      <span data-sc="address">주소</span>: 경기도 남양주시 다산중앙로82번안길 166-46, 2층 207호 가34호 &nbsp;|&nbsp; <span data-sc="phone">전화</span>: 010-6786-8812<br/>
+      <span data-sc="mailorder">통신판매업 신고번호</span>: 2026-진접오남-0322 &nbsp;|&nbsp; <span data-sc="contact">문의</span>: ashoshostudio@gmail.com<br/>
+      <span style="color:rgba(196,169,107,.7);font-size:.78rem;"><span data-sc="resp_pre">모든 거래에 대한 책임과 환불, 민원 등은 </span><strong>회색돌</strong><span data-sc="resp_post">에서 진행합니다.</span> &nbsp;|&nbsp; <span data-sc="cs">민원담당자</span>: 박상범 (010-6786-8812)</span>
     </div>
-    <div class="footer-copy">© 2025 울트라타로. All rights reserved.</div>
+    <div class="footer-copy">© 2027 <span data-sc="brand">울트라타로</span>. All rights reserved.</div>
   </div>
 </footer>
+<script>
+// 문서 언어: ?lang= 가 있으면 그것, 없으면 사이트 언어(localStorage tarot-lang). 한국어가 아니면 영어판을 보여 준다.
+// 사이트 언어 코드(ja, es 등)는 메뉴 링크에 그대로 써서 원래 언어의 사이트로 돌아가게 한다.
+const SITE_LANG = (() => {
+  const q = new URLSearchParams(location.search).get('lang');
+  let saved = '';
+  try { saved = localStorage.getItem('tarot-lang') || ''; } catch (e) {}
+  return (q || saved || (navigator.language || 'ko').slice(0, 2)).toLowerCase();
+})();
+const LEGAL_LANG = SITE_LANG === 'ko' ? 'ko' : 'en';
+
+function showDoc(id, btn) {
+  document.querySelectorAll('.doc').forEach(d => d.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(LEGAL_LANG === 'en' ? 'en-' + id : id).classList.add('active');
+  (btn || document.querySelector(`.tab[data-doc="${id}"]`)).classList.add('active');
+  history.replaceState(null, '', location.search + '#' + id);
+}
+
+if (LEGAL_LANG === 'en') {
+  document.documentElement.lang = 'en';
+  document.title = 'Terms · Privacy · Refunds | Ultra Tarot';
+  document.getElementById('logo-name').textContent = 'Ultra Tarot';
+  document.getElementById('logo-sub').textContent = 'Legal';
+  const sw = document.getElementById('legal-lang-switch');
+  sw.textContent = '한국어';
+  sw.href = '?lang=ko' + location.hash;
+  const TAB_EN = { terms: 'Terms of Service', privacy: 'Privacy Policy', refund: 'Refund Policy', complaint: 'Complaints', pricing: 'Pricing' };
+  document.querySelectorAll('.tab').forEach(t => { t.textContent = TAB_EN[t.dataset.doc]; });
+  // 상단 메뉴: 영어 이름, 링크는 원래 사이트 언어로
+  const L = SITE_LANG;
+  const NAV_EN = [
+    ['✨ Ultra Tarot', `/?lang=${L}`], ['Ask a Question', `/?lang=${L}&mode=reading`], ['Either or', `/?lang=${L}&mode=choice`],
+    ['6-Month Tarot', `/?lang=${L}&mode=six`], ["Today's Tarot", `/?lang=${L}&mode=today`], ['Birthday Number', `/birth-card?lang=${L}`],
+    ['Card Guide', `/${L}/cards`], ['Saved Readings', `/saved-readings?lang=${L}`],
+  ];
+  document.querySelectorAll('#acct-bar .site-primary-nav a').forEach((a, i) => {
+    if (NAV_EN[i]) { a.textContent = NAV_EN[i][0]; a.href = NAV_EN[i][1]; }
+  });
+  document.getElementById('acct-bar').dataset.lang = 'en';
+  document.querySelectorAll('.footer-links a[href^="/?open="]').forEach(a => {
+    a.href = a.getAttribute('href').replace('/?', `/?lang=${L}&`);
+  });
+  applySiteCopy('en');
+  const aboutLink = document.querySelector('.footer-links a[href*="open=about"]');
+  const tarotLink = document.querySelector('.footer-links a[href*="open=tarot"]');
+  if (aboutLink) aboutLink.textContent = 'About';
+  if (tarotLink) tarotLink.textContent = 'What is Tarot?';
+} else {
+  document.getElementById('legal-lang-switch').href = '?lang=en' + location.hash;
+}
+
+// URL 해시로 탭 자동 선택 (영어판이면 첫 탭도 영어 문서로)
+(function() {
+  const hash = location.hash.replace('#', '');
+  showDoc(['terms', 'privacy', 'refund', 'complaint', 'pricing'].includes(hash) ? hash : 'terms');
+  history.replaceState(null, '', location.pathname + location.search + (hash ? '#' + hash : ''));
+})();
+// 탭을 바꾼 뒤 언어 전환 링크가 현재 탭을 유지하도록
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.getElementById('legal-lang-switch').href = `?lang=${LEGAL_LANG === 'en' ? 'ko' : 'en'}#${t.dataset.doc}`;
+}));
+</script>
+
 <script type="module" src="/static/acct-bar.js?v=8"></script>
 </body>
 </html>

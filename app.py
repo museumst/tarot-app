@@ -692,7 +692,7 @@ def render_site_footer(lang: str) -> str:
       <span data-sc="mailorder">통신판매업 신고번호</span>: 2026-진접오남-0322 &nbsp;|&nbsp; <span data-sc="contact">문의</span>: ashoshostudio@gmail.com<br/>
       <span style="color:rgba(196,169,107,.7);font-size:.78rem;"><span data-sc="resp_pre">모든 거래에 대한 책임과 환불, 민원 등은 </span><strong>회색돌</strong><span data-sc="resp_post">에서 진행합니다.</span> &nbsp;|&nbsp; <span data-sc="cs">민원담당자</span>: 박상범 (010-6786-8812)</span>
     </div>
-    <div class="footer-copy">© 2025 <span data-sc="brand">울트라타로</span>. All rights reserved.</div>
+    <div class="footer-copy">© 2027 <span data-sc="brand">울트라타로</span>. All rights reserved.</div>
   </div>
 </footer>
 <script src="/static/site-copy.js?v=1"></script>
