@@ -57,7 +57,7 @@ if (bar) {
   const go = open => home + (home.includes('?') ? '&' : '?') + 'open=' + open;
   const $ = id => document.getElementById(id);
 
-  $('acct-login').textContent = lang === 'ko' ? '🔑 로그인' : '🔑 Login';
+  $('acct-login').textContent = '🔑 ' + (window.siteCopy ? window.siteCopy(lang).login : (lang === 'ko' ? '로그인' : 'Log in'));
   $('acct-history').textContent = c.history;
   $('acct-history').title = c.histTitle;
   $('acct-history').href = go('history');

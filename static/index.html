@@ -935,6 +935,7 @@
   </style>
 <script src="/static/analytics.js?v=1"></script>
 <script src="/static/share.js?v=5"></script>
+<script src="/static/site-copy.js?v=1"></script>
 </head>
 <body>
 
@@ -956,7 +957,7 @@
       <div id="lang-dropdown"></div>
     </div>
     <!-- 로그아웃 상태 로그인 버튼 -->
-    <button id="header-login-btn" class="header-login-btn">🔑 로그인</button>
+    <button id="header-login-btn" class="header-login-btn">🔑 <span data-sc="login">로그인</span></button>
     <button id="guest-checkout-btn" class="header-login-btn">🛒 비회원 결제</button>
     <!-- 유저 정보 -->
     <div class="user-info" id="user-info">
@@ -1162,18 +1163,18 @@
       <div class="footer-links">
         <a class="footer-about" href="/?open=about">앱 소개</a>
         <a class="footer-tarot" href="/?open=tarot">타로카드란?</a>
-        <a href="/legal.html#pricing" target="_blank">이용요금</a>
-        <a href="/legal.html#terms" target="_blank">이용약관</a>
-        <a href="/legal.html#privacy" target="_blank">개인정보처리방침</a>
-        <a href="/legal.html#refund" target="_blank">환불정책</a>
+        <a href="/legal.html#pricing" target="_blank" data-sc="pricing">이용요금</a>
+        <a href="/legal.html#terms" target="_blank" data-sc="terms">이용약관</a>
+        <a href="/legal.html#privacy" target="_blank" data-sc="privacy">개인정보처리방침</a>
+        <a href="/legal.html#refund" target="_blank" data-sc="refund">환불정책</a>
       </div>
       <div class="footer-biz">
-        상호명: 회색돌 &nbsp;|&nbsp; 대표자: 박상범 &nbsp;|&nbsp; 사업자등록번호: 247-08-03432<br/>
-        주소: 경기도 남양주시 다산중앙로82번안길 166-46, 2층 207호 가34호 &nbsp;|&nbsp; 전화: 010-6786-8812<br/>
-        통신판매업 신고번호: 2026-진접오남-0322 &nbsp;|&nbsp; 문의: ashoshostudio@gmail.com<br/>
-        <span style="color:rgba(196,169,107,.7);font-size:.78rem;">모든 거래에 대한 책임과 환불, 민원 등은 <strong>회색돌</strong>에서 진행합니다. &nbsp;|&nbsp; 민원담당자: 박상범 (010-6786-8812)</span>
+        <span data-sc="company">상호명</span>: 회색돌 &nbsp;|&nbsp; <span data-sc="ceo">대표자</span>: 박상범 &nbsp;|&nbsp; <span data-sc="bizno">사업자등록번호</span>: 247-08-03432<br/>
+        <span data-sc="address">주소</span>: 경기도 남양주시 다산중앙로82번안길 166-46, 2층 207호 가34호 &nbsp;|&nbsp; <span data-sc="phone">전화</span>: 010-6786-8812<br/>
+        <span data-sc="mailorder">통신판매업 신고번호</span>: 2026-진접오남-0322 &nbsp;|&nbsp; <span data-sc="contact">문의</span>: ashoshostudio@gmail.com<br/>
+        <span style="color:rgba(196,169,107,.7);font-size:.78rem;"><span data-sc="resp_pre">모든 거래에 대한 책임과 환불, 민원 등은 </span><strong>회색돌</strong><span data-sc="resp_post">에서 진행합니다.</span> &nbsp;|&nbsp; <span data-sc="cs">민원담당자</span>: 박상범 (010-6786-8812)</span>
       </div>
-      <div class="footer-copy">© 2025 울트라타로. All rights reserved.</div>
+      <div class="footer-copy">© 2025 <span data-sc="brand">울트라타로</span>. All rights reserved.</div>
     </div>
   </footer>
 </div>
@@ -3259,6 +3260,7 @@ function updateMenuLabels() {
   document.getElementById('nav-label-saved').href = `/saved-readings?lang=${currentLang}`;
   document.querySelectorAll('.footer-about').forEach(el => { el.textContent = L.about; el.href = `${logo.href}${logo.href.includes('?') ? '&' : '?'}open=about`; });
   document.querySelectorAll('.footer-tarot').forEach(el => { el.textContent = L.tarot; el.href = `${logo.href}${logo.href.includes('?') ? '&' : '?'}open=tarot`; });
+  window.applySiteCopy?.(currentLang);   // 로그인 버튼·하단 링크·사업자 정보 항목명
 }
 
 // ── 콘텐츠 패널 ──
@@ -4222,18 +4224,18 @@ const googleProvider = () => { const p = new GoogleAuthProvider(); p.setCustomPa
     <div class="footer-links">
       <a class="footer-about" href="/?open=about">앱 소개</a>
       <a class="footer-tarot" href="/?open=tarot">타로카드란?</a>
-      <a href="/legal.html#pricing" target="_blank">이용요금</a>
-      <a href="/legal.html#terms" target="_blank">이용약관</a>
-      <a href="/legal.html#privacy" target="_blank">개인정보처리방침</a>
-      <a href="/legal.html#refund" target="_blank">환불정책</a>
+      <a href="/legal.html#pricing" target="_blank" data-sc="pricing">이용요금</a>
+      <a href="/legal.html#terms" target="_blank" data-sc="terms">이용약관</a>
+      <a href="/legal.html#privacy" target="_blank" data-sc="privacy">개인정보처리방침</a>
+      <a href="/legal.html#refund" target="_blank" data-sc="refund">환불정책</a>
     </div>
     <div class="footer-biz">
-      상호명: 회색돌 &nbsp;|&nbsp; 대표자: 박상범 &nbsp;|&nbsp; 사업자등록번호: 247-08-03432<br/>
-      주소: 경기도 남양주시 다산중앙로82번안길 166-46, 2층 207호 가34호 &nbsp;|&nbsp; 전화: 010-6786-8812<br/>
-      통신판매업 신고번호: 2026-진접오남-0322 &nbsp;|&nbsp; 문의: ashoshostudio@gmail.com<br/>
-      <span style="color:rgba(196,169,107,.7);font-size:.78rem;">모든 거래에 대한 책임과 환불, 민원 등은 <strong>회색돌</strong>에서 진행합니다. &nbsp;|&nbsp; 민원담당자: 박상범 (010-6786-8812)</span>
+      <span data-sc="company">상호명</span>: 회색돌 &nbsp;|&nbsp; <span data-sc="ceo">대표자</span>: 박상범 &nbsp;|&nbsp; <span data-sc="bizno">사업자등록번호</span>: 247-08-03432<br/>
+      <span data-sc="address">주소</span>: 경기도 남양주시 다산중앙로82번안길 166-46, 2층 207호 가34호 &nbsp;|&nbsp; <span data-sc="phone">전화</span>: 010-6786-8812<br/>
+      <span data-sc="mailorder">통신판매업 신고번호</span>: 2026-진접오남-0322 &nbsp;|&nbsp; <span data-sc="contact">문의</span>: ashoshostudio@gmail.com<br/>
+      <span style="color:rgba(196,169,107,.7);font-size:.78rem;"><span data-sc="resp_pre">모든 거래에 대한 책임과 환불, 민원 등은 </span><strong>회색돌</strong><span data-sc="resp_post">에서 진행합니다.</span> &nbsp;|&nbsp; <span data-sc="cs">민원담당자</span>: 박상범 (010-6786-8812)</span>
     </div>
-    <div class="footer-copy">© 2025 울트라타로. All rights reserved.</div>
+    <div class="footer-copy">© 2025 <span data-sc="brand">울트라타로</span>. All rights reserved.</div>
   </div>
 </footer>
 </body>

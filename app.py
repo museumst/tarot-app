@@ -681,20 +681,22 @@ def render_site_footer(lang: str) -> str:
     <div class="footer-links">
       <a href="{_e(about)}">{_e(labels[0])}</a>
       <a href="{_e(tarot)}">{_e(labels[1])}</a>
-      <a href="/legal.html#pricing" target="_blank">이용요금</a>
-      <a href="/legal.html#terms" target="_blank">이용약관</a>
-      <a href="/legal.html#privacy" target="_blank">개인정보처리방침</a>
-      <a href="/legal.html#refund" target="_blank">환불정책</a>
+      <a href="/legal.html#pricing" target="_blank" data-sc="pricing">이용요금</a>
+      <a href="/legal.html#terms" target="_blank" data-sc="terms">이용약관</a>
+      <a href="/legal.html#privacy" target="_blank" data-sc="privacy">개인정보처리방침</a>
+      <a href="/legal.html#refund" target="_blank" data-sc="refund">환불정책</a>
     </div>
     <div class="footer-biz">
-      상호명: 회색돌 &nbsp;|&nbsp; 대표자: 박상범 &nbsp;|&nbsp; 사업자등록번호: 247-08-03432<br/>
-      주소: 경기도 남양주시 다산중앙로82번안길 166-46, 2층 207호 가34호 &nbsp;|&nbsp; 전화: 010-6786-8812<br/>
-      통신판매업 신고번호: 2026-진접오남-0322 &nbsp;|&nbsp; 문의: ashoshostudio@gmail.com<br/>
-      <span style="color:rgba(196,169,107,.7);font-size:.78rem;">모든 거래에 대한 책임과 환불, 민원 등은 <strong>회색돌</strong>에서 진행합니다. &nbsp;|&nbsp; 민원담당자: 박상범 (010-6786-8812)</span>
+      <span data-sc="company">상호명</span>: 회색돌 &nbsp;|&nbsp; <span data-sc="ceo">대표자</span>: 박상범 &nbsp;|&nbsp; <span data-sc="bizno">사업자등록번호</span>: 247-08-03432<br/>
+      <span data-sc="address">주소</span>: 경기도 남양주시 다산중앙로82번안길 166-46, 2층 207호 가34호 &nbsp;|&nbsp; <span data-sc="phone">전화</span>: 010-6786-8812<br/>
+      <span data-sc="mailorder">통신판매업 신고번호</span>: 2026-진접오남-0322 &nbsp;|&nbsp; <span data-sc="contact">문의</span>: ashoshostudio@gmail.com<br/>
+      <span style="color:rgba(196,169,107,.7);font-size:.78rem;"><span data-sc="resp_pre">모든 거래에 대한 책임과 환불, 민원 등은 </span><strong>회색돌</strong><span data-sc="resp_post">에서 진행합니다.</span> &nbsp;|&nbsp; <span data-sc="cs">민원담당자</span>: 박상범 (010-6786-8812)</span>
     </div>
-    <div class="footer-copy">© 2025 울트라타로. All rights reserved.</div>
+    <div class="footer-copy">© 2025 <span data-sc="brand">울트라타로</span>. All rights reserved.</div>
   </div>
-</footer>"""
+</footer>
+<script src="/static/site-copy.js?v=1"></script>
+<script>applySiteCopy({json.dumps(lang)});</script>"""
 
 
 def _fmt(text: str, **kw) -> str:
@@ -847,7 +849,7 @@ function switchLang(sel){{
   location.href=o.value;
 }}
 </script>
-<script type="module" src="/static/acct-bar.js?v=7"></script>
+<script type="module" src="/static/acct-bar.js?v=8"></script>
 </body>
 </html>"""
 
