@@ -309,7 +309,7 @@ const googleProvider = () => { const p = new GoogleAuthProvider(); p.setCustomPa
             item.target='_blank';
             item.rel='noopener noreferrer';
           }
-          if (card.image_file) { const img=document.createElement('img'); img.src=`/images/${encodeURIComponent(card.image_file)}`; img.alt=card.name_ko || card.name_en || ''; img.loading='lazy'; item.append(img); }
+          if (card.image_file) { const img=document.createElement('img'); img.src=`/images/thumbs/${encodeURIComponent(String(card.image_file).replace(/\.[^.]+$/, ""))}.webp`; img.alt=card.name_ko || card.name_en || ''; img.loading='lazy'; item.append(img); }
           if (card.positionMeaning) { const pos=document.createElement('div'); pos.className='card-position'; pos.textContent=card.positionMeaning; item.append(pos); }
           const name=document.createElement('div'); name.className='card-name'; name.textContent=card.name_ko || card.name_en || ''; item.append(name);
           if (card.name_ko && card.name_en) { const en=document.createElement('div'); en.className='card-en'; en.textContent=card.name_en; item.append(en); }

@@ -1997,6 +1997,11 @@ function resumeAfterLogin() {
   else selectSpread();
 }
 
+// 작은 크기로 보여주는 카드 이미지는 360px WebP 썸네일(약 25KB)을 쓴다. 원본 JPG는 장당 약 700KB.
+function cardThumb(card) {
+  return `/images/thumbs/${String(card.image_file || '').replace(/\.[^.]+$/, '')}.webp`;
+}
+
 async function selectSpread() {
   if (readingMode === 'choice' && (!document.getElementById('choice-a').value.trim() || !document.getElementById('choice-b').value.trim())) {
     notify(modeText(7));
@@ -2243,7 +2248,7 @@ function renderDeck() {
   drawnCards.forEach(d => {
     const el = fan.querySelector(`.deck-card[data-deck-idx="${d.deckIdx}"]`);
     if (!el) return;
-    el.querySelector('.card-front').innerHTML = `<img src="/images/${d.card.image_file}" alt="${d.card.name_en}" loading="lazy" />`;
+    el.querySelector('.card-front').innerHTML = `<img src="${cardThumb(d.card)}" alt="${d.card.name_en}" loading="lazy" />`;
     el.classList.add('flipped', 'selected-card');
     el.disabled = true;
   });
@@ -2275,7 +2280,7 @@ function selectCard(deckIdx) {
   const deckCardEl = document.querySelector(`.deck-card[data-deck-idx="${deckIdx}"]`);
   if (deckCardEl) {
     const front = deckCardEl.querySelector('.card-front');
-    front.innerHTML = `<img src="/images/${card.image_file}" alt="${card.name_en}" loading="lazy" />`;
+    front.innerHTML = `<img src="${cardThumb(card)}" alt="${card.name_en}" loading="lazy" />`;
     deckCardEl.classList.add('flipped', 'selected-card');
     deckCardEl.disabled = true;
   }
@@ -2300,7 +2305,7 @@ function selectCard(deckIdx) {
 
   el.innerHTML = `
     <div class="drawn-card-img">
-      <img src="/images/${card.image_file}" alt="${card.name_en}" loading="lazy" />
+      <img src="${cardThumb(card)}" alt="${card.name_en}" loading="lazy" />
     </div>`;
   row.appendChild(el);
 
@@ -2434,7 +2439,7 @@ function renderReadingCards() {
     }
     el.innerHTML = `
       <div class="drawn-card-img">
-        <img src="/images/${card.image_file}" alt="${card.name_en}" loading="lazy" />
+        <img src="${cardThumb(card)}" alt="${card.name_en}" loading="lazy" />
       </div>
       <div class="drawn-card-name">${currentLang === 'ko' ? card.name_ko : card.name_en}</div>`;
     container.appendChild(el);
@@ -2514,7 +2519,7 @@ function decorateReadingCards(output) {
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       const img = document.createElement('img');
-      img.src = `/images/${card.image_file}`;
+      img.src = cardThumb(card);
       img.alt = card.name_en;
       img.loading = 'lazy';
       link.appendChild(img);
@@ -3922,7 +3927,7 @@ function renderCardDict(cards) {
     ? `<div style="text-align:center;padding:40px;color:var(--text-dim);grid-column:1/-1">${t.no_result}</div>`
     : cards.map(card => `
       <div class="dict-card" onclick="openCardDetail('${card.name_en.replace(/'/g,"\\'")}')">
-        <img src="/images/${card.image_file}" alt="${card.name_en}" loading="lazy" />
+        <img src="${cardThumb(card)}" alt="${card.name_en}" loading="lazy" />
         <div class="dict-name-ko">${card.name_ko}</div>
         <div class="dict-name-en">${card.name_en}</div>
       </div>`).join('');
