@@ -1378,6 +1378,10 @@ reason 값과 name_translated 값은 반드시 {lang_name}으로 작성하세요
     if is_choice:
         # 선택지 개수: AI 판단(우선) → 실패 시 정규식 폴백
         n = ai_n if ai_n >= 2 else count_options(request.question)
+        if n > COMPARISON_MAX_OPTIONS:
+            # 상한을 넘는 선택지를 말없이 빼지 않도록, 카드를 뽑기 전에 줄여 달라고 안내한다
+            return {"too_many_options": True, "options_count": n,
+                    "max_options": COMPARISON_MAX_OPTIONS}
         if n == 2:
             # 두 갈래 선택은 양자택일 메뉴와 같은 5장 스프레드로 본다
             return build_choice_spread(request.language, client)

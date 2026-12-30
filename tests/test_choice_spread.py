@@ -93,6 +93,14 @@ class QuestionModeRoutingTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(spread["card_count"], 4)
         self.assertNotIn("layout", spread)
 
+    async def test_five_options_still_get_a_six_card_spread(self):
+        spread = await self.select("망원, 연남, 성수, 문래, 을지로 중 어디가 좋을까", 5)
+        self.assertEqual(spread["card_count"], 6)
+
+    async def test_more_than_five_options_asks_to_narrow_down(self):
+        spread = await self.select("영어, 일본어, 중국어, 스페인어, 프랑스어, 독일어 중 뭐가 좋을까", 6)
+        self.assertEqual(spread, {"too_many_options": True, "options_count": 6, "max_options": 5})
+
 
 class ReadingPromptTest(unittest.IsolatedAsyncioTestCase):
     async def system_prompt(self, spread_name, question, card_count=1):
