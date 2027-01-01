@@ -1,0 +1,72 @@
+{
+  "identifier": "7C1D2E30",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "3000",
+      "familyShareable": false,
+      "internalID": "65000001",
+      "localizations": [
+        {
+          "description": "타로 리딩 9회",
+          "displayName": "리딩 9회",
+          "locale": "ko"
+        }
+      ],
+      "productID": "com.ultratarot.app.credits.9",
+      "referenceName": "credits 9",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "5000",
+      "familyShareable": false,
+      "internalID": "65000002",
+      "localizations": [
+        {
+          "description": "타로 리딩 17회",
+          "displayName": "리딩 17회",
+          "locale": "ko"
+        }
+      ],
+      "productID": "com.ultratarot.app.credits.17",
+      "referenceName": "credits 17",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "10000",
+      "familyShareable": false,
+      "internalID": "65000003",
+      "localizations": [
+        {
+          "description": "타로 리딩 36회",
+          "displayName": "리딩 36회",
+          "locale": "ko"
+        }
+      ],
+      "productID": "com.ultratarot.app.credits.36",
+      "referenceName": "credits 36",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "ko",
+    "_storefront": "KOR",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  },
+  "appPolicies": {
+    "eula": "",
+    "policies": [
+      {
+        "locale": "en_US",
+        "policyText": "",
+        "policyURL": ""
+      }
+    ]
+  }
+}
