@@ -16,6 +16,8 @@ from fastapi.responses import FileResponse, StreamingResponse, HTMLResponse, Pla
 from pydantic import BaseModel
 from typing import List, Optional
 
+import accounts
+import apple_iap
 import credits as credit_ledger
 import refunds
 from tarot_i18n import SITE_LANGS, LANG_LABELS, OG_LOCALE, UI_KO, ui_overrides, minor_name
@@ -1312,6 +1314,77 @@ async def portone_webhook(request: Request):
     if message:
         await notify_operator(message)
     return {"ok": True, **result}
+
+
+# ── 아이폰 앱: 인앱결제와 계정 삭제 ─────────────────────────────────────────────
+# App Store Connect 의 'App Store 서버 알림'(버전 2) URL: https://<도메인>/api/apple/notifications
+_APPLE_VERIFIER = None
+_ACCOUNT_STORE = None
+
+
+def get_apple_verifier():
+    global _APPLE_VERIFIER
+    if _APPLE_VERIFIER is None:
+        _APPLE_VERIFIER = apple_iap.Verifier()
+    return _APPLE_VERIFIER
+
+
+def get_account_store():
+    global _ACCOUNT_STORE
+    if _ACCOUNT_STORE is None:
+        _ACCOUNT_STORE = accounts.AccountStore.from_env(get_refund_store().db)
+    return _ACCOUNT_STORE
+
+
+class ApplePurchaseRequest(BaseModel):
+    signed_transaction: str
+
+
+@app.post("/api/apple/purchase")
+async def apple_purchase(request: ApplePurchaseRequest, user: dict = Depends(require_user)):
+    try:
+        result = await run_in_threadpool(apple_iap.grant, get_apple_verifier(), get_credit_store(),
+                                         request.signed_transaction, user["sub"], user.get("email") or "")
+    except apple_iap.AppleTemporaryError:
+        raise HTTPException(status_code=503, detail="잠시 후 다시 시도해 주세요.")
+    except apple_iap.AppleError:
+        raise HTTPException(status_code=400, detail="확인할 수 없는 결제입니다.")
+    except apple_iap.WrongAccountError:
+        raise HTTPException(status_code=403, detail="구매한 계정으로 로그인해 주세요.")
+    except PermissionError:
+        raise HTTPException(status_code=409, detail="이미 다른 계정에 지급된 결제입니다.")
+    print(f"[apple-purchase] +{result['credits']} credits already={result['already']}")
+    return {"ok": True, **result}
+
+
+class AppleNotificationRequest(BaseModel):
+    signedPayload: str
+
+
+@app.post("/api/apple/notifications")
+async def apple_notifications(request: AppleNotificationRequest):
+    try:
+        result = await run_in_threadpool(apple_iap.process_notification, get_apple_verifier(), get_credit_store(),
+                                         get_refund_store(), request.signedPayload)
+    except apple_iap.AppleTemporaryError:
+        raise HTTPException(status_code=503, detail="Try again later")   # Apple 이 나중에 다시 보낸다
+    except apple_iap.AppleError:
+        raise HTTPException(status_code=401, detail="Invalid notification")
+    print(f"[apple-notification] {result}")
+    message = apple_iap.build_notification(result)
+    if message:
+        await notify_operator(message)
+    return {"ok": True}
+
+
+@app.delete("/api/account")
+async def delete_account(user: dict = Depends(require_user)):
+    try:
+        await run_in_threadpool(get_account_store().delete, user["sub"])
+    except RuntimeError as exc:
+        print(f"[account-delete] {exc}")
+        raise HTTPException(status_code=502, detail="계정을 삭제하지 못했습니다. 다시 시도해 주세요.")
+    return {"ok": True}
 
 
 class SpreadSelectRequest(BaseModel):

@@ -5,3 +5,5 @@ python-multipart
 httpx
 pyjwt[crypto]
 google-cloud-firestore
+requests
+app-store-server-library>=4,<5

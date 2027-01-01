@@ -82,6 +82,11 @@ class CreditStore:
 
         return self._run(run)
 
+    def purchase(self, payment_id: str) -> Optional[dict]:
+        """지급한 결제 기록({uid, credits, …}). 없으면 None."""
+        snap = self.db.collection("payments").document(payment_id).get()
+        return snap.to_dict() if snap.exists else None
+
     # ── 리딩 차감 ───────────────────────────────────────────────────────────
     def consume_reading(self, uid: str, email: str, is_admin: bool) -> dict:
         user_ref = self._user_ref(uid)
