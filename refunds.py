@@ -3,9 +3,12 @@
 흐름
   1. 포트원이 웹훅(Transaction.Cancelled / Transaction.PartialCancelled)을 보낸다.
   2. 서버가 웹훅 서명을 검증하고, 결제 정보를 포트원 API 에서 다시 조회한다(웹훅 본문은 믿지 않는다).
-  3. 결제 시 입력한 구매자 이메일로 사용자를 찾아, 누적 취소 금액에 해당하는 크레딧을 회수하고 내역을 남긴다.
+  3. 결제 기록(payments)에 남은 uid, 즉 크레딧을 받은 계정에서 누적 취소 금액에 해당하는 크레딧을 회수하고 내역을 남긴다.
+     이메일로 찾지 않는다(계정을 삭제하고 같은 이메일로 다시 가입한 사람의 새 크레딧을 빼지 않기 위해).
 
 회수 규칙 (환불정책과 같다)
+  - 구매 크레딧은 금액이 아니라 지급할 때 남긴 payments/{결제번호} 기록에서 읽는다(같은 금액이라도 시기에 따라 수량이 달랐다).
+    기록이 없으면 몇 개를 지급했는지 알 수 없으므로 회수하지 않고 '확인 필요'로 남긴다(기록은 서버 지급을 시작한 2026-11-13 부터 있다).
   - 크레딧을 일부 사용한 뒤 환불하면 '사용분을 뺀 잔여 크레딧'이 소멸한다.
   - 환불액 = 결제금액 − 사용 크레딧 × 단가 − 수수료(원화 300원, USD 는 없음) 이므로
     회수 크레딧 = (환불액 + 수수료) ÷ 단가, 전액 환불이면 구매 크레딧 전부.
@@ -22,12 +25,6 @@ from typing import Optional
 
 KRW_REFUND_FEE = 300     # 원화 결제 환불 시 결제처리 수수료 (환불정책 제2조). USD(PayPal)는 공제하지 않는다.
 
-# (통화, 결제금액) → 크레딧. USD 는 최소단위(센트). app.py 의 verify_payment 상품표와 같다.
-CREDIT_TABLE = {
-    ("KRW", 3000): 15, ("KRW", 5000): 28, ("KRW", 10000): 60,
-    ("USD", 299): 15, ("USD", 499): 28, ("USD", 999): 60,
-}
-
 CANCEL_EVENTS = {"Transaction.Cancelled", "Transaction.PartialCancelled"}
 
 
@@ -41,18 +38,13 @@ def normalize_currency(value) -> str:
     return cur[len("CURRENCY_"):] if cur.startswith("CURRENCY_") else cur
 
 
-def credits_for(currency: str, total: int) -> Optional[int]:
-    return CREDIT_TABLE.get((normalize_currency(currency), int(total)))
-
-
 def fee_for(currency: str) -> int:
     return KRW_REFUND_FEE if normalize_currency(currency) == "KRW" else 0
 
 
-def credits_to_remove(currency: str, total: int, cancelled: int) -> int:
-    """누적 취소 금액(cancelled)에 해당하는 회수 크레딧 수. 상품표에 없으면 0."""
-    credits = credits_for(currency, total)
-    if credits is None or cancelled <= 0:
+def credits_to_remove(credits: int, currency: str, total: int, cancelled: int) -> int:
+    """지급한 크레딧(credits) 중 누적 취소 금액(cancelled)에 해당하는 회수 크레딧 수."""
+    if credits <= 0 or cancelled <= 0:
         return 0
     if cancelled >= total:
         return credits
@@ -98,21 +90,20 @@ def process_cancellation(store, payment: dict) -> dict:
     currency = normalize_currency(payment.get("currency") or (payment.get("amount") or {}).get("currency"))
     total = int((payment.get("amount") or {}).get("total") or 0)
     cancelled = cancelled_total_of(payment)
-    if credits_for(currency, total) is None:
-        store.record_issue(payment_id, "unknown_product", {"currency": currency, "total": total})
-        return {"status": "unknown_product", "currency": currency, "total": total}
+    purchase = store.purchase(payment_id) or {}
+    uid, granted = purchase.get("uid"), int(purchase.get("credits") or 0)
+    if not uid or granted <= 0:
+        store.record_issue(payment_id, "not_granted", {"currency": currency, "total": total, "cancelled": cancelled})
+        return {"status": "not_granted", "currency": currency, "total": total}
 
-    email = ((payment.get("customer") or {}).get("email") or "").strip()
-    uids = store.find_user_ids(email) if email else []
-    if len(uids) != 1:
-        kind = "user_not_found" if not uids else "ambiguous_user"
-        store.record_issue(payment_id, kind, {"email": email, "matches": len(uids), "cancelled": cancelled})
-        return {"status": kind, "matches": len(uids)}
+    if not store.user_exists(uid):      # 계정을 삭제한 구매자
+        store.record_issue(payment_id, "user_not_found", {"uid": uid, "cancelled": cancelled})
+        return {"status": "user_not_found", "uid": uid}
 
-    target = credits_to_remove(currency, total, cancelled)
-    plan = store.apply_refund(uids[0], payment_id, cancelled, target,
+    target = credits_to_remove(granted, currency, total, cancelled)
+    plan = store.apply_refund(uid, payment_id, cancelled, target,
                               {"currency": currency, "total": total})
-    return {"status": "noop" if plan["noop"] else "ok", "uid": uids[0], "target_remove": target,
+    return {"status": "noop" if plan["noop"] else "ok", "uid": uid, "target_remove": target,
             "remove_now": plan["remove_now"], "shortfall": plan["shortfall"],
             "currency": currency, "cancelled": cancelled}
 
@@ -136,11 +127,9 @@ def build_notification(result: dict, payment_id: str) -> Optional[str]:
             return f"💸 환불 처리: {ref} 취소 {amount} → 크레딧 {result['remove_now']}개 회수"
         return None
     if status == "user_not_found":
-        return f"⚠️ 환불 처리, 확인 필요: {ref} 취소됐지만 구매자 이메일과 일치하는 사용자를 찾지 못해 크레딧을 회수하지 않았습니다."
-    if status == "ambiguous_user":
-        return f"⚠️ 환불 처리, 확인 필요: {ref} 취소됐지만 같은 이메일의 사용자가 여러 명이라 크레딧을 회수하지 않았습니다."
-    if status == "unknown_product":
-        return f"⚠️ 환불 처리, 확인 필요: {ref} 취소됐지만 상품표에 없는 금액이라 크레딧을 회수하지 않았습니다."
+        return f"⚠️ 환불 처리, 확인 필요: {ref} 취소됐지만 크레딧을 받은 계정이 없어(삭제된 계정) 회수하지 않았습니다."
+    if status == "not_granted":
+        return f"⚠️ 환불 처리, 확인 필요: {ref} 취소됐지만 크레딧을 지급한 기록이 없어 회수하지 않았습니다."
     return None
 
 
@@ -193,9 +182,14 @@ class FirestoreStore:
         from google.cloud import firestore   # 지연 import: 설정이 없는 환경(테스트 등)에서는 불러오지 않는다
         return cls(firestore.Client.from_service_account_info(json.loads(raw)))
 
-    def find_user_ids(self, email: str) -> list:
-        docs = self.db.collection("users").where("email", "==", email).limit(3).stream()
-        return [d.id for d in docs]
+    def purchase(self, payment_id: str) -> Optional[dict]:
+        """지급할 때 남긴 결제 기록({uid, credits, …}). 없으면 None."""
+        if not payment_id:
+            return None
+        return self.db.collection("payments").document(payment_id).get().to_dict()
+
+    def user_exists(self, uid: str) -> bool:
+        return self.db.collection("users").document(uid).get().exists
 
     def record_issue(self, payment_id: str, kind: str, detail: dict) -> None:
         from google.cloud import firestore

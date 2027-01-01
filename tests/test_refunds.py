@@ -16,14 +16,18 @@ import refunds
 class MemoryStore:
     """FirestoreStore 와 같은 인터페이스의 메모리 구현(계산은 refunds.plan_refund 를 그대로 쓴다)."""
 
-    def __init__(self, users=None):
+    def __init__(self, users=None, purchases=None):
         self.users = users or {}          # uid -> {"email", "credits"}
+        self.purchases = purchases or {}  # payment_id -> {"uid", "credits"}
         self.ledgers = {}                 # payment_id -> dict
         self.history = []
         self.issues = []
 
-    def find_user_ids(self, email):
-        return [uid for uid, u in self.users.items() if u["email"] == email]
+    def purchase(self, payment_id):
+        return self.purchases.get(payment_id)
+
+    def user_exists(self, uid):
+        return uid in self.users
 
     def record_issue(self, payment_id, kind, detail):
         self.issues.append((payment_id, kind, detail))
@@ -46,30 +50,57 @@ def payment(status="PARTIAL_CANCELLED", currency="KRW", total=3000, cancelled=25
 
 class CreditsToRemoveTest(unittest.TestCase):
     def test_krw_partial_refund_matches_policy_example(self):
-        # 3,000원(15) 결제, 1크레딧 사용 → 환불 2,500원(수수료 300원 공제) → 14크레딧 회수
-        self.assertEqual(refunds.credits_to_remove("KRW", 3000, 2500), 14)
+        # 예전 구매: 3,000원(15) 결제, 1크레딧 사용 → 환불 2,500원(수수료 300원 공제) → 14크레딧 회수
+        self.assertEqual(refunds.credits_to_remove(15, "KRW", 3000, 2500), 14)
+        # 현재 구매: 3,000원(9) 결제, 1크레딧 사용 → 환불 2,367원(수수료 300원 공제) → 8크레딧 회수
+        self.assertEqual(refunds.credits_to_remove(9, "KRW", 3000, 2367), 8)
 
     def test_full_refunds_remove_every_credit(self):
-        self.assertEqual(refunds.credits_to_remove("KRW", 3000, 3000), 15)     # 서비스 장애 등 전액 환불
-        self.assertEqual(refunds.credits_to_remove("KRW", 3000, 2700), 15)     # 미사용 전액(수수료 300원 공제)
-        self.assertEqual(refunds.credits_to_remove("USD", 299, 299), 15)
-        self.assertEqual(refunds.credits_to_remove("CURRENCY_USD", 999, 999), 60)
+        for credits in (15, 9):
+            self.assertEqual(refunds.credits_to_remove(credits, "KRW", 3000, 3000), credits)    # 서비스 장애 등 전액 환불
+            self.assertEqual(refunds.credits_to_remove(credits, "KRW", 3000, 2700), credits)    # 미사용 전액(수수료 공제)
+            self.assertEqual(refunds.credits_to_remove(credits, "USD", 299, 299), credits)
+        self.assertEqual(refunds.credits_to_remove(36, "CURRENCY_USD", 999, 999), 36)
 
     def test_usd_partial_refund_has_no_fee(self):
-        # $2.99(15) 결제, 1크레딧 사용 → 환불 $2.79 → 14크레딧 회수
-        self.assertEqual(refunds.credits_to_remove("USD", 299, 279), 14)
+        # $2.99 결제, 1크레딧 사용 → 환불 $2.79(예전 15개) / $2.66(현재 9개)
+        self.assertEqual(refunds.credits_to_remove(15, "USD", 299, 279), 14)
+        self.assertEqual(refunds.credits_to_remove(9, "USD", 299, 266), 8)
 
-    def test_unknown_product_or_no_cancellation_removes_nothing(self):
-        self.assertEqual(refunds.credits_to_remove("KRW", 1234, 1234), 0)
-        self.assertEqual(refunds.credits_to_remove("KRW", 3000, 0), 0)
+    def test_nothing_granted_or_no_cancellation_removes_nothing(self):
+        self.assertEqual(refunds.credits_to_remove(0, "KRW", 3000, 3000), 0)
+        self.assertEqual(refunds.credits_to_remove(15, "KRW", 3000, 0), 0)
 
     def test_result_is_clamped_to_purchased_credits(self):
-        self.assertEqual(refunds.credits_to_remove("KRW", 3000, 2999), 15)
+        self.assertEqual(refunds.credits_to_remove(15, "KRW", 3000, 2999), 15)
 
 
 class ProcessCancellationTest(unittest.TestCase):
-    def store(self, credits=15):
-        return MemoryStore({"u1": {"email": "a@example.com", "credits": credits}})
+    def store(self, credits=15, granted=15):
+        return MemoryStore({"u1": {"email": "a@example.com", "credits": credits}},
+                           {"t_1": {"uid": "u1", "credits": granted}})
+
+    def test_full_refund_removes_the_credits_actually_granted(self):
+        prices = [("KRW", 3000), ("KRW", 5000), ("KRW", 10000), ("USD", 299), ("USD", 499), ("USD", 999)]
+        for quantities in ((15, 28, 60), (9, 17, 36)):              # 예전 수량, 현재 수량
+            for (currency, total), granted in zip(prices, quantities * 2):
+                with self.subTest(currency=currency, total=total, granted=granted):
+                    store = self.store(credits=100, granted=granted)
+                    result = refunds.process_cancellation(
+                        store, payment(status="CANCELLED", currency=currency, total=total, cancelled=total))
+                    self.assertEqual(result["remove_now"], granted)
+                    self.assertEqual(store.users["u1"]["credits"], 100 - granted)
+
+    def test_partial_duplicate_then_full_refund_of_current_quantity(self):
+        store = self.store(credits=20, granted=9)
+        refunds.process_cancellation(store, payment(cancelled=1367))            # (1,367+300) ÷ 333.3 = 5크레딧
+        self.assertEqual(store.users["u1"]["credits"], 15)
+        again = refunds.process_cancellation(store, payment(cancelled=1367))    # 같은 웹훅 중복 수신
+        self.assertEqual(again["status"], "noop")
+        self.assertEqual(store.users["u1"]["credits"], 15)
+        refunds.process_cancellation(store, payment(status="CANCELLED", cancelled=3000))
+        self.assertEqual(store.users["u1"]["credits"], 11)                      # 합계 9크레딧
+        self.assertEqual(store.ledgers["t_1"]["creditsRemoved"], 9)
 
     def test_partial_refund_removes_remaining_credits(self):
         store = self.store(credits=14)
@@ -107,21 +138,46 @@ class ProcessCancellationTest(unittest.TestCase):
         self.assertEqual(refunds.process_cancellation(store, payment(status="PAID", cancelled=0))["status"], "ignored")
         self.assertEqual(store.users["u1"]["credits"], 15)
 
-    def test_unknown_or_ambiguous_user_is_recorded_not_guessed(self):
+    def test_credits_are_removed_from_the_account_that_received_them(self):
         store = self.store()
-        missing = refunds.process_cancellation(store, payment(email="nobody@example.com"))
-        self.assertEqual(missing["status"], "user_not_found")
-        store.users["u2"] = {"email": "a@example.com", "credits": 5}
-        ambiguous = refunds.process_cancellation(store, payment())
-        self.assertEqual(ambiguous["status"], "ambiguous_user")
-        self.assertEqual([i[1] for i in store.issues], ["user_not_found", "ambiguous_user"])
-        self.assertEqual(store.users["u1"]["credits"], 15)
+        store.users["u2"] = {"email": "a@example.com", "credits": 5}            # 같은 이메일의 다른 계정
+        for email in ("a@example.com", "other@example.com", ""):                # 구매자 이메일과 무관하다
+            store.users["u1"]["credits"] = 15
+            store.ledgers = {}
+            result = refunds.process_cancellation(store, payment(status="CANCELLED", cancelled=3000, email=email))
+            self.assertEqual((result["status"], result["uid"]), ("ok", "u1"))
+            self.assertEqual(store.users["u1"]["credits"], 0)
+        self.assertEqual(store.users["u2"]["credits"], 5)
 
-    def test_unknown_product_is_recorded(self):
+    def test_deleted_account_is_reported_and_rejoined_account_is_untouched(self):
         store = self.store()
-        result = refunds.process_cancellation(store, payment(total=1234, cancelled=1234))
-        self.assertEqual(result["status"], "unknown_product")
-        self.assertEqual(store.issues[0][1], "unknown_product")
+        store.users = {"u_new": {"email": "a@example.com", "credits": 9}}       # 삭제 후 같은 이메일로 재가입
+        result = refunds.process_cancellation(store, payment(status="CANCELLED", cancelled=3000))
+        self.assertEqual(result["status"], "user_not_found")
+        self.assertEqual(store.issues[0][:2], ("t_1", "user_not_found"))
+        self.assertEqual(store.users["u_new"]["credits"], 9)
+        self.assertEqual(store.history, [])
+
+    def test_payment_without_grant_record_is_reported_not_guessed(self):
+        for record in (None, {"uid": "u1"}, {"credits": 9}):        # 기록 없음, 수량·uid 가 빠진 기록
+            with self.subTest(record=record):
+                store = self.store()
+                store.purchases = {"t_1": record}
+                for _ in range(2):                                  # 중복 수신해도 회수하지 않는다
+                    result = refunds.process_cancellation(store, payment(status="CANCELLED", cancelled=3000))
+                    self.assertEqual(result["status"], "not_granted")
+                self.assertEqual(store.issues[0][:2], ("t_1", "not_granted"))
+                self.assertEqual(store.users["u1"]["credits"], 15)
+                self.assertEqual(store.ledgers, {})
+                self.assertIn("확인 필요", refunds.build_notification(result, "t_1"))
+
+    def test_firestore_store_reads_purchase_from_payments(self):
+        db = mock.Mock()
+        db.collection.return_value.document.return_value.get.return_value.to_dict.return_value = {"uid": "u1", "credits": 9}
+        self.assertEqual(refunds.FirestoreStore(db).purchase("t_1")["credits"], 9)
+        db.collection.assert_called_once_with("payments")
+        db.collection.return_value.document.assert_called_once_with("t_1")
+        self.assertIsNone(refunds.FirestoreStore(db).purchase(""))
 
     def test_cancelled_total_falls_back_to_cancellation_list(self):
         pay = payment()
@@ -189,7 +245,7 @@ class NotificationTest(unittest.TestCase):
         self.assertIn("$2.79", refunds.build_notification(usd, "t_1"))
         short = {**ok, "remove_now": 3, "shortfall": 12}
         self.assertIn("확인 필요", refunds.build_notification(short, "t_1"))
-        for status in ("user_not_found", "ambiguous_user", "unknown_product"):
+        for status in ("user_not_found", "not_granted"):
             self.assertIn("확인 필요", refunds.build_notification({"status": status}, "t_1"))
 
     def test_nothing_to_report_when_noop_or_ignored(self):
@@ -247,7 +303,7 @@ class WebhookEndpointTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_cancel_event_refetches_payment_and_removes_credits(self):
         body = json.dumps({"type": "Transaction.PartialCancelled", "data": {"paymentId": "t_1"}}).encode()
-        store = MemoryStore({"u1": {"email": "a@example.com", "credits": 14}})
+        store = MemoryStore({"u1": {"email": "a@example.com", "credits": 14}}, {"t_1": {"uid": "u1", "credits": 15}})
         with mock.patch.dict("os.environ", {"PORTONE_WEBHOOK_SECRET": SECRET}), \
                 mock.patch.object(app, "fetch_portone_payment", mock.AsyncMock(return_value=payment())) as fetch, \
                 mock.patch.object(app, "get_refund_store", return_value=store), \
